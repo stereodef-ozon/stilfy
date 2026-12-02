@@ -1,0 +1,1975 @@
+/* ============================================================
+   ВЕРСИЯ: fs-2026-12-02i (без «прыжка в верх»: снят overflow:hidden с <html>)
+   STILFY — скрипт товара (связанные размеры, остатки, овалы)
+   Файл для внешней загрузки. Подключать так:
+   <script src="https://ВАШ-АДРЕС/stilfy.js?v=1"></script>
+   ============================================================ */
+(function () {
+  'use strict';
+  /* --- Овальные подписи «Цвет» / «Размер» / «Ваш рост, см» --- */
+  var STILFY_PILL_CSS = [
+  "/* ---- Плашки «Цвет» / «Размер»: овал слева, 10px до кнопок ---- */",
+  ".stilfy-group-label {",
+  "  display: flex !important;",
+  "  align-items: center !important;",
+  "  justify-content: center !important;",
+  "  box-sizing: border-box !important;",
+  "  flex: 0 0 auto !important;",
+  "  width: min(50%, 200px) !important;",
+  "  height: 16px !important;",
+  "  min-height: 16px !important;",
+  "  margin: 0 calc(100% - min(50%, 200px)) 10px 0 !important;",
+  "  padding: 0 10px !important;",
+  "  background-color: #eeeeee !important;",
+  "  border-radius: 999px !important;",
+  "  color: #111111 !important;",
+  "  font-family: \"Montserrat\", sans-serif !important;",
+  "  font-size: 9px !important;",
+  "  font-weight: 600 !important;",
+  "  line-height: 1 !important;",
+  "  letter-spacing: 0.1em !important;",
+  "  text-transform: uppercase !important;",
+  "  white-space: nowrap !important;",
+  "}",
+  ".stilfy-group-label::before { content: none !important; }",
+  "",
+  "/* ---- «Ваш рост, см»: плашка на всю строку, поле ввода ПОД ней ---- */",
+  ".stilfy-height-wrap .stilfy-height-label {",
+  "  display: flex !important;",
+  "  align-items: center !important;",
+  "  justify-content: center !important;",
+  "  box-sizing: border-box !important;",
+  "  width: min(50%, 200px) !important;",
+  "  height: 16px !important;",
+  "  padding: 0 12px !important;",
+  "  margin: 0 0 10px !important;",
+  "  background-color: #eeeeee !important;",
+  "  border-radius: 999px !important;",
+  "  color: #111111 !important;",
+  "  font-family: \"Montserrat\", sans-serif !important;",
+  "  font-size: 9px !important;",
+  "  font-weight: 600 !important;",
+  "  line-height: 1 !important;",
+  "  letter-spacing: 0.1em !important;",
+  "  text-transform: uppercase !important;",
+  "  white-space: nowrap !important;",
+  "}",
+  "",
+  "/* ---- 20px после списка цветов (СТАР -> РАЗМЕР) ---- */",
+  ".t-store__prod-popup .stilfy-colors-section, .t-store__product-popup .stilfy-colors-section, .t-store__product-snippet .stilfy-colors-section {",
+  "  margin: 20px 0 20px !important;",
+  "}",
+  ".t-store__prod-popup .stilfy-colors-wrap, .t-store__product-popup .stilfy-colors-wrap, .t-store__product-snippet .stilfy-colors-wrap {",
+  "  margin: 0 !important;",
+  "/* если блока цветов нет, размеры идут сразу после цены — тоже 20px */",
+  ".t-store__prod-popup__price-wrapper + .stilfy-sizes-wrap, .t-store__product-popup__price-wrapper + .stilfy-sizes-wrap,",
+  ".js-product-price + .stilfy-sizes-wrap, .js-store-prod-price-val + .stilfy-sizes-wrap {",
+  "  margin-top: 20px !important;",
+  "}",
+  "}",
+  "",
+  "/* ---- 20px после кнопок размера (S M L -> ВАШ РОСТ) ---- */",
+  ".t-store__prod-popup .stilfy-sizes-wrap, .t-store__product-popup .stilfy-sizes-wrap, .t-store__product-snippet .stilfy-sizes-wrap {",
+  "  margin: 0 0 20px !important;",
+  "}",
+  ".t-store__prod-popup .stilfy-height-wrap, .t-store__product-popup .stilfy-height-wrap, .t-store__product-snippet .stilfy-height-wrap {",
+  "  margin: 0 0 18px !important;",
+  "}",
+  "",
+  "/* в карточках каталога подписи не нужны */",
+  ".t-store__card .stilfy-group-label { display: none !important; }",
+    "",
+    "/* ================= ПОЛНОЭКРАННЫЙ ПОПАП + ФОТО ВО ВСЮ ШИРИНУ ================= */",
+    "@media (max-width: 960px) {",
+    "  /* .t-popup у Tilda имеет padding 0 20px, а .t-popup__container центрируется по высоте.",
+    "     из-за этого фото было с полями по краям, а под попапом просвечивал каталог */",
+    "  html.stilfy-is-product-page .t-popup.stilfy-fs-popup {",
+    "    position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important;",
+    "    width: 100% !important; max-width: 100% !important; height: 100vh !important; height: 100dvh !important;",
+    "    max-height: none !important; margin: 0 !important; padding: 0 !important; transform: none !important;",
+    "    background: #ffffff !important; display: block !important; opacity: 1 !important; cursor: default !important;",
+    "    overflow-y: auto !important; -webkit-overflow-scrolling: touch !important; z-index: 10000001 !important;",
+    "    overflow-anchor: none !important;",
+    "  }",
+    "  html.stilfy-is-product-page .t-popup.stilfy-fs-popup .t-popup__container {",
+    "    position: relative !important; top: auto !important; left: 0 !important; right: 0 !important;",
+    "    transform: none !important; margin: 0 !important; width: 100% !important; max-width: 100% !important;",
+    "    min-height: 100% !important; height: auto !important; max-height: none !important;",
+    "    background: #ffffff !important; box-sizing: border-box !important;",
+    "    /* белая полоса под «В каталог» и крестиком: фото начинается НИЖЕ неё, */",
+    "    /* иначе верх снимка уходит под навигацию и кажется обрезанным */",
+    "    padding: calc(45px + env(safe-area-inset-top, 0px)) 0 0 0 !important;",
+    "  }",
+    "  /* навигация «В каталог» + крестик держатся в этой полосе */",
+    "  html.stilfy-is-product-page .t-popup.stilfy-fs-popup .t-store__prod-popup__back,",
+    "  html.stilfy-is-product-page .t-popup.stilfy-fs-popup .t-store__product-popup__back {",
+    "    position: fixed !important; top: 0 !important; left: 0 !important;",
+    "    height: calc(45px + env(safe-area-inset-top, 0px)) !important;",
+    "    display: flex !important; align-items: center !important;",
+    "    margin: 0 !important; padding: 0 0 0 16px !important;",
+    "    background: #ffffff !important; z-index: 12 !important;",
+    "  }",
+    "  html.stilfy-is-product-page .t-popup.stilfy-fs-popup .t-popup__close {",
+    "    position: fixed !important;",
+    "    top: calc(11px + env(safe-area-inset-top, 0px)) !important;",
+    "    z-index: 13 !important;",
+    "  }",
+    "  /* белая полоса сверху: position: fixed — при прокрутке остаётся на месте, фото уезжает под неё. */",
+    "  /* z-index: полоса 11 → «В каталог» 12 → крестик 13 */",
+    "  html.stilfy-is-product-page .t-popup.stilfy-fs-popup::before {",
+    "    content: '' !important; position: fixed !important;",
+    "    top: 0 !important; left: 0 !important; right: 0 !important;",
+    "    height: calc(45px + env(safe-area-inset-top, 0px)) !important;",
+    "    background: #ffffff !important; z-index: 11 !important; pointer-events: none !important;",
+    "  }",
+    "  /* ---- то же самое для состояния «поп-ап уже показан»:",
+    "     Тильда показывает поп-ап раньше, чем скрипт вешает .stilfy-fs-popup",
+    "     (перезагрузка или повторное открытие) ---- */",
+    "  html.stilfy-is-product-page .t-popup.t-popup_show:has(.t-store__prod-popup)::before,",
+    "  html.stilfy-is-product-page .t-popup.t-popup_show:has(.t-store__product-popup)::before {",
+    "    content: '' !important; position: fixed !important;",
+    "    top: 0 !important; left: 0 !important; right: 0 !important;",
+    "    height: calc(45px + env(safe-area-inset-top, 0px)) !important;",
+    "    background: #ffffff !important; z-index: 11 !important; pointer-events: none !important;",
+    "  }",
+    "  html.stilfy-is-product-page .t-popup.t-popup_show:has(.t-store__prod-popup) .t-popup__container,",
+    "  html.stilfy-is-product-page .t-popup.t-popup_show:has(.t-store__product-popup) .t-popup__container {",
+    "    padding: calc(45px + env(safe-area-inset-top, 0px)) 0 0 0 !important;",
+    "  }",
+    "  html.stilfy-is-product-page .t-popup.t-popup_show:has(.t-store__prod-popup) .t-store__prod-popup__back,",
+    "  html.stilfy-is-product-page .t-popup.t-popup_show:has(.t-store__prod-popup) .t-store__product-popup__back,",
+    "  html.stilfy-is-product-page .t-popup.t-popup_show:has(.t-store__product-popup) .t-store__prod-popup__back,",
+    "  html.stilfy-is-product-page .t-popup.t-popup_show:has(.t-store__product-popup) .t-store__product-popup__back {",
+    "    position: fixed !important; top: 0 !important; left: 0 !important;",
+    "    height: calc(45px + env(safe-area-inset-top, 0px)) !important;",
+    "    display: flex !important; align-items: center !important;",
+    "    margin: 0 !important; padding: 0 0 0 16px !important;",
+    "    background: #ffffff !important; z-index: 12 !important;",
+    "  }",
+    "  html.stilfy-is-product-page .t-popup.t-popup_show:has(.t-store__prod-popup) .t-popup__close,",
+    "  html.stilfy-is-product-page .t-popup.t-popup_show:has(.t-store__product-popup) .t-popup__close {",
+    "    position: fixed !important;",
+    "    top: calc(11px + env(safe-area-inset-top, 0px)) !important;",
+    "    z-index: 13 !important;",
+    "  }",
+    "  html.stilfy-is-product-page .t-popup.stilfy-fs-popup .t-store__prod-popup {",
+    "    min-height: 100% !important; height: auto !important; max-height: none !important;",
+    "    overflow: visible !important; padding-top: 0 !important; margin-top: 0 !important;",
+    "  }",
+    "  html.stilfy-is-product-page .t-popup.stilfy-fs-popup .t-store__prod-popup__wrapper { padding-top: 0 !important; margin-top: 0 !important; }",
+    "",
+    "  /* колонка галереи на всю ширину, без полей сетки */",
+    "  html.stilfy-is-product-page .t-store__prod-popup__col-left,",
+    "  html.stilfy-is-product-page .t-store__product-popup__col-left,",
+    "  html.stilfy-is-product-page .js-store-prod-slider {",
+    "    width: 100% !important; max-width: 100% !important; min-width: 0 !important; float: none !important;",
+    "    padding-left: 0 !important; padding-right: 0 !important;",
+    "    margin-left: 0 !important; margin-right: 0 !important;",
+    "  }",
+    "  /* само фото — от края до края экрана */",
+    "  html.stilfy-is-product-page .stilfy-mob-gallery {",
+    "    width: 100vw !important; max-width: 100vw !important;",
+    "    margin-left: calc(50% - 50vw) !important; margin-right: 0 !important;",
+    "    margin-bottom: 14px !important; box-sizing: border-box !important;",
+    "  }",
+    "  html.stilfy-is-product-page .stilfy-mob-gallery img { max-width: 100% !important; display: block !important; }",
+    "  html.stilfy-is-product-page .stilfy-mob-gallery > div:first-child { width: 100vw !important; }",
+    "",
+    "  /* ВАЖНО: НЕ ставим overflow:hidden на <html> при открытом попапе.",
+    "     Именно это на iOS Safari схлопывает скролл документа в 0, и после закрытия",
+    "     страница остаётся наверху («прыжок в начало»). Попап и так занимает весь",
+    "     экран, у него свой скролл и overscroll-behavior: contain — фон не листается. */",
+    "  html.stilfy-is-product-page body { overflow-x: clip !important; }",
+    "}"
+  ].join('\n');
+
+  if (!document.getElementById('stilfy-pills-css')) {
+    var st = document.createElement('style');
+    st.id = 'stilfy-pills-css';
+    st.textContent = STILFY_PILL_CSS;
+    (document.head || document.documentElement).appendChild(st);
+  }
+})();
+
+(function () {
+  /* Скрываем штатный мобильный слайдер Tilda на странице товара сразу, до отрисовки галереи скриптом */
+  var __isTp = window.location.pathname.indexOf('/tproduct/') !== -1;
+  if (__isTp) {
+    document.documentElement.classList.add('stilfy-tproduct');
+    var __early = document.createElement('style');
+    __early.id = 'stilfy-early-styles';
+    __early.textContent = '@media (max-width: 960px) { html.stilfy-tproduct .js-store-prod-slider .t-slds { display: none !important; } }';
+    (document.head || document.documentElement).appendChild(__early);
+  }
+  /* =====================================================================
+     1. НАСТРОЙКА ГРУПП ЦВЕТОВ (заполняйте свои базовые артикулы здесь)
+     ===================================================================== */
+  var COLOR_GROUPS = [
+    {
+      id: 't-shirt-1',
+      variants: [
+        { base: 't-shirt_star', label: 'СТАР' },
+        { base: 't-shirt_mir',  label: 'МИР' }
+      ]
+    },
+    {
+      id: 'longsleeve-2',
+      variants: [
+        { base: 'longsleeve_black',    label: 'ЧЁРНЫЙ' },
+        { base: 'longsleeve_white',    label: 'БЕЛЫЙ' },
+        { base: 'longsleeve_beige',    label: 'БЕЖЕВЫЙ' },
+        { base: 'longsleeve_brown',    label: 'КОРИЧНЕВЫЙ' },
+        { base: 'longsleeve_ivory',    label: 'СЛОНОВАЯ КОСТЬ' },
+        { base: 'longsleeve_grey',     label: 'СЕРЫЙ' },
+        { base: 'longsleeve_graphite', label: 'ГРАФИТ' },
+        { base: 'longsleeve_reglan_milky-beige',    label: 'МОЛОЧНЫЙ-БЕЖЕВЫЙ' },
+        { base: 'longsleeve_reglan_milky-grey',    label: 'МОЛОЧНЫЙ-СЕРЫЙ' },
+        { base: 'longsleeve_reglan_milky-graphite',    label: 'МОЛОЧНЫЙ-ГРАФИТ' },
+        { base: 'longsleeve_reglan_beige-brown',    label: 'БЕЖЕВЫЙ-КОРИЧНЕВЫЙ' },
+        { base: 'longsleeve_reglan_grey-graphite',    label: 'СЕРЫЙ-ГРАФИТ' }
+      ]
+    }
+  ];
+
+  /* =====================================================================
+     2. ЗАЩИТА ФУНКЦИЙ TILDA ОТ ПАДЕНИЯ НА null.style
+     ===================================================================== */
+  var suppressReopenUntil = 0;
+var lastFsShownState = false;
+
+  /* Одна запись истории на попап: закрытие не должно оставлять позади
+     адрес /tproduct/..., иначе свайп назад открывает попап заново. */
+  function patchHistoryForPopupClose() {
+    if (window.__stilfyHistoryPatched) return;
+    window.__stilfyHistoryPatched = true;
+    var origPush = window.history.pushState;
+    if (typeof origPush !== 'function') return;
+    window.history.pushState = function (state, title, url) {
+      try {
+        var cur = String(window.location.href);
+        var next = url === undefined || url === null ? cur : String(url);
+        var curProd = cur.indexOf('/tproduct/') !== -1 || cur.indexOf('%2Ftproduct%2F') !== -1;
+        var nextProd = next.indexOf('/tproduct/') !== -1 || next.indexOf('%2Ftproduct%2F') !== -1;
+        var curHasProductState = !!(window.history.state && window.history.state.productData);
+        var sameUrl = next.split('#')[0] === cur.split('#')[0];
+        if ((curProd && !nextProd && curHasProductState) || sameUrl) {
+          return window.history.replaceState(state, title, url);
+        }
+      } catch (e) {}
+      return origPush.call(window.history, state, title, url);
+    };
+  }
+
+  function patchTildaCatalogFunctions() {
+    if (typeof window.t_store_product_updateEdition === 'function' && !window.t_store_product_updateEdition.__stilfyPatched) {
+      var origUpdateEdition = window.t_store_product_updateEdition;
+      window.t_store_product_updateEdition = function () {
+        try {
+          return origUpdateEdition.apply(this, arguments);
+        } catch (err) {}
+      };
+      window.t_store_product_updateEdition.__stilfyPatched = true;
+    }
+    patchHistoryForPopupClose();
+    guardPopupDoubleOpen();
+  }
+
+  /* ---------------------------------------------------------------------
+     ЗАЩИТА ОТ ДВОЙНОГО ОТКРЫТИЯ ПОПАПА.
+     Tilda может вызвать t_store_openProductPopup дважды на один тап:
+     из обработчика карточки и из t_store_checkUrl (он срабатывает через
+     300мс после инициализации и видит уже подменённый URL /tproduct/...).
+     Второй вызов перерисовывает попап поверх первого — визуально
+     «открывается два раза». Гасим только явный дубль того же товара.
+     --------------------------------------------------------------------- */
+  function isProductPopupVisibleNow() {
+    var nodes = document.querySelectorAll('.t-popup, .t-store__prod-popup, .t-store__product-popup');
+    for (var i = 0; i < nodes.length; i++) {
+      var pop = nodes[i];
+      if (pop.closest('.t-store__card')) continue;
+      var cs = window.getComputedStyle(pop);
+      if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      if (pop.getBoundingClientRect().height > 0) return true;
+    }
+    return false;
+  }
+
+  function guardPopupDoubleOpen() {
+    if (typeof window.t_store_openProductPopup !== 'function') return;
+    if (window.t_store_openProductPopup.__stilfyLatch) return;
+    var origOpen = window.t_store_openProductPopup;
+    var lastUid = '';
+    var lastTs = 0;
+    window.t_store_openProductPopup = function (recid, conf, product) {
+      try {
+        /* сразу после «назад» Tilda может попытаться открыть тот же товар заново */
+        if (Date.now() < suppressReopenUntil) return;
+        var uid = product ? String(product.uid || product.id || '') : '';
+        var now = Date.now();
+        var gap = now - lastTs;
+        if (uid && uid === lastUid && (gap < 400 || (gap < 700 && isProductPopupVisibleNow()))) {
+          return;
+        }
+        lastUid = uid;
+        lastTs = now;
+      } catch (err) {}
+      return origOpen.apply(this, arguments);
+    };
+    window.t_store_openProductPopup.__stilfyLatch = true;
+  }
+  patchTildaCatalogFunctions();
+  setInterval(patchTildaCatalogFunctions, 300);
+
+  /* =====================================================================
+     3. ИНЖЕКТ CSS-СТИЛЕЙ НАПРЯМУЮ В HEAD
+     ===================================================================== */
+  var STYLE_ID = 'stilfy-main-styles';
+  var oldStyle = document.getElementById(STYLE_ID);
+  if (oldStyle) oldStyle.remove();
+
+  var styleEl = document.createElement('style');
+  styleEl.id = STYLE_ID;
+  styleEl.textContent = [
+    '.stilfy-sku-stub { display: none !important; visibility: hidden !important; position: absolute !important; left: -9999px !important; }',
+    '.stilfy-slide-hidden, .js-store-desktop-custom-gallery .t-store__prod-popup__wrapper.stilfy-slide-hidden { display: none !important; visibility: hidden !important; height: 0 !important; overflow: hidden !important; }',
+    '@media (min-width: 961px) {',
+    '  .js-store-desktop-custom-gallery { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 6px !important; }',
+    '  .js-store-desktop-custom-gallery .t-store__prod-popup__wrapper { width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important; box-sizing: border-box !important; }',
+    '  .js-store-desktop-custom-gallery .t-store__prod-popup__wrapper img { width: 100% !important; height: auto !important; display: block !important; }',
+    '}',
+    '@media (max-width: 960px) {',
+    '  .t-store__prod-popup .js-store-prod-slider .t-slds, .t-store__product-popup .js-store-prod-slider .t-slds { display: none !important; }',
+    '  .t-store__prod-popup .js-store-prod-slider, .t-store__product-popup .js-store-prod-slider { padding: 0 !important; margin: 0 !important; width: 100% !important; }',
+    '}',
+    'html.stilfy-is-product-page, html.stilfy-is-product-page body { overflow-anchor: none !important; }',
+    '.t-popup.stilfy-fs-popup { overscroll-behavior: contain !important; }',
+    '.stilfy-color-btn, .stilfy-size-btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }',
+    '.stilfy-mob-gallery { transition: none !important; }',
+    '.stilfy-colors-section { margin: 10px 0 6px; font-family: "Montserrat", sans-serif !important; }',
+    '.stilfy-colors-wrap { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 6px; position: relative; z-index: 10; }',
+    '.stilfy-color-btn { height: 32px; padding: 0 12px; border: 1px solid #d4d4d4; background: #ffffff; color: #111111; font-family: "Montserrat", sans-serif !important; font-size: 13px !important; font-weight: 400 !important; letter-spacing: 0.01em; cursor: pointer; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; transition: all 0.15s ease; }',
+    '.stilfy-color-btn:hover { border-color: #111111; }',
+    '.stilfy-color-btn.active { background: #111111; color: #ffffff; border-color: #111111; font-weight: 500 !important; }',
+    '.stilfy-sizes-wrap { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 10px 0 12px; position: relative; z-index: 10; font-family: "Montserrat", sans-serif !important; }',
+    '.t-store__prod-popup .stilfy-sizes-wrap, .t-store__product-popup .stilfy-sizes-wrap, .t-store__product-snippet .stilfy-sizes-wrap { justify-content: flex-start; }',
+    '.stilfy-size-btn { min-width: 38px; height: 32px; padding: 0 10px; border: 1px solid #d4d4d4; background: #ffffff; color: #111111; font-family: "Montserrat", sans-serif !important; font-size: 13px !important; font-weight: 400 !important; letter-spacing: 0.01em; cursor: pointer; border-radius: 4px; transition: all 0.15s ease; }',
+    '.stilfy-size-btn:hover { border-color: #111111; }',
+    '.stilfy-size-btn.active { background: #111111; color: #ffffff; border-color: #111111; font-weight: 500 !important; }',
+    '.stilfy-size-btn.out-of-stock, .stilfy-color-btn.out-of-stock { background: #8e8e8e !important; border-color: #8e8e8e !important; color: #ffffff !important; text-decoration: none !important; opacity: 1 !important; font-weight: 500 !important; }',
+    '.stilfy-size-btn.out-of-stock:hover, .stilfy-color-btn.out-of-stock:hover { background: #7d7d7d !important; border-color: #7d7d7d !important; }',
+    '.stilfy-color-btn.out-of-stock.active { background: #8e8e8e !important; border-color: #111111 !important; color: #ffffff !important; }',
+    '.stilfy-card-hidden { display: none !important; }',
+    '.stilfy-group-label { flex: 0 0 100%; width: 100%; text-align: left; font-family: "Montserrat", sans-serif !important; font-size: 13px; color: #111111; margin: 0 0 10px; letter-spacing: 0.01em; }',
+    '.stilfy-sizes-wrap .stilfy-group-label { margin-bottom: 4px !important; }',
+    '.stilfy-height-wrap { margin: 12px 0 6px; font-family: "Montserrat", sans-serif !important; }',
+    '.stilfy-height-label { display: block; font-size: 13px; color: #111111; margin-bottom: 6px; }',
+    '.stilfy-height-input { width: 100%; max-width: 160px; height: 36px; padding: 0 10px; border: 1px solid #d4d4d4; border-radius: 4px; font-size: 14px; box-sizing: border-box; background: #ffffff; color: #111111; font-family: "Montserrat", sans-serif !important; }',
+    '.stilfy-height-input:focus { outline: none; border-color: #111111; }',
+    '.stilfy-height-error { display: none; margin-top: 6px; font-size: 12px; color: #c62828; }',
+    '.stilfy-height-wrap.is-error .stilfy-height-input { border-color: #c62828; }',
+    '.stilfy-height-wrap.is-error .stilfy-height-error { display: block; }',
+    '.stilfy-btn-disabled { opacity: 0.45 !important; pointer-events: none !important; }',
+    '.stilfy-stock-bar-wrap { margin: 14px 0 18px; width: 100%; max-width: 100%; font-family: "Montserrat", sans-serif !important; box-sizing: border-box; }',
+    '.t-store__card .stilfy-stock-bar-wrap { margin: 10px 0 4px; }',
+    '.stilfy-stock-track { width: 100%; height: 16px; background-color: #eeeeee; border-radius: 999px; overflow: hidden; position: relative; }',
+    '.stilfy-stock-fill { height: 100%; min-width: 44px; background-color: #000000; border-radius: 999px; display: flex; align-items: center; justify-content: flex-end; padding: 1.5px; box-sizing: border-box; transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease; }',
+    '.stilfy-stock-fill.is-zero { background-color: #9e9e9e; }',
+    '.stilfy-stock-pill { height: 100%; background-color: #222222; color: #ffffff; font-family: "Montserrat", sans-serif !important; font-variant-numeric: tabular-nums; font-size: 9px; font-weight: 600; line-height: 1; padding: 0 7px; border-radius: 999px; display: flex; align-items: center; justify-content: center; white-space: nowrap; }',
+    '.stilfy-stock-fill.is-zero .stilfy-stock-pill { background-color: #757575; }',
+    '/* Миниатюры и стрелки под фото (мобильная версия, страница товара) */',
+    '.stilfy-mob-gallery > div:nth-child(2) { gap: 8px !important; padding: 0 14px !important; margin-top: 10px !important; }',
+    '.stilfy-mob-gallery > div:nth-child(2) > button { width: 44px !important; height: 58px !important; min-width: 44px !important; border-radius: 4px !important; border-width: 1.5px !important; background: #f5f5f5 !important; }',
+    '.stilfy-mob-gallery > div:first-child > button { display: none !important; }',
+    'html.stilfy-is-product-page body .t706__carticon, html.stilfy-is-product-page body .tlk-userbar, html.stilfy-is-product-page body .tlk-open-userbar-btn, html.stilfy-is-product-page body #tlk-userbar { display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }'
+  ].join('\n');
+  document.head.appendChild(styleEl);
+
+  /* =====================================================================
+     4. ОСНОВНАЯ ЛОГИКА РАЗМЕРОВ, ЦВЕТОВ И ОСТАТКОВ (С ПАГИНАЦИЕЙ > 100 ТОВАРОВ)
+     ===================================================================== */
+  var SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '2XL', '3XL'];
+  var SKU_REGEX = /^(.+)_(XS|S|M|L|XL|XXL|2XL|3XL)$/i;
+  var CACHE_KEY = 'stilfy_variants_unified_v20';
+  var PENDING_SKU_KEY = 'stilfy_pending_open_sku';
+  var DEFAULT_MAX_STOCK = 50;
+
+  /* =====================================================================
+     АНТИ-ПРЫЖОК ЭКРАНА
+     При выборе размера/цвета пересобирались галерея и опции: новые <img>
+     без зарезервированной высоты давали «схлопывание» контента, а iOS в
+     этот момент подтягивал скролл вверх. Ниже — удержание позиции скролла,
+     резерв высоты галереи и мягкая подмена картинок без пересборки DOM.
+     ===================================================================== */
+  var lastScrollIntentAt = 0;
+  /* ---------------------------------------------------------------------
+     ЭПОХА СКРОЛЛА
+     Все отложенные восстановления позиции (0/16/60/140/320/620 мс) снимаются
+     со «снимком» текущей эпохи. Любое закрытие попапа эпоху увеличивает —
+     и снимки, сделанные ДО закрытия, уже не применяются. Иначе после выхода
+     из попапа таймер возвращал страницу к той карточке товара, с которой
+     попап открывали.
+     --------------------------------------------------------------------- */
+  var scrollEpoch = 0;
+  var ourScrollAt = 0;
+  var closeGuardUntil = 0;
+
+  /* ---------------------------------------------------------------------
+     ПОЗИЦИЯ КАТАЛОГА
+     Пока попап открыт на весь экран, страница под ним стоит на нуле (iOS
+     сбрасывает скролл при overflow:hidden). Прочитать «где стоял каталог»
+     в момент закрытия уже нельзя — к этому времени там ноль. Поэтому
+     запоминаем позицию заранее: в момент тапа по карточке и на каждом
+     обычном скролле, пока попап закрыт.
+     --------------------------------------------------------------------- */
+  var catalogY = 0;
+  var catalogPath = '';
+  /* Якорь «где стоит каталог», пока попап открыт. На старых iOS (без
+     overscroll-behavior) докрут внутри попапа иногда цепляет документ — молча
+     возвращаем страницу на якорь. В ноль никогда не сбрасываем. */
+  var anchorY = 0;
+
+  /* Если после закрытия попапа пользователь хоть раз тронул страницу —
+     восстановление отменяется целиком. Иначе поздние таймеры (480/900 мс)
+     дёргали страницу обратно, когда человек уже уехал вниз. */
+  var sinceCloseAt = 0;
+  var userScrolledSinceClose = false;
+
+  function beginCloseCycle() {
+    bumpScrollEpoch();
+    armCloseGuard();
+    sinceCloseAt = Date.now();
+    userScrolledSinceClose = false;
+    scheduleCatalogRestore();
+  }
+
+  function readWinY() {
+    try {
+      return window.pageYOffset || (document.scrollingElement ? document.scrollingElement.scrollTop : 0) || 0;
+    } catch (e) { return 0; }
+  }
+
+  function isPopupOpenNow() {
+    try {
+      if (lastFsShownState) return true;
+      return document.documentElement.classList.contains('stilfy-fs-open');
+    } catch (e) { return false; }
+  }
+
+  function noteScrollPosition(force) {
+    try {
+      if (isPopupOpenNow()) return;                        /* попап открыт — не наше дело */
+      if (!force && Date.now() < closeGuardUntil) return;   /* сразу после закрытия может быть 0 */
+      var y = readWinY();
+      if (y <= 0 && !force) return;                         /* нулём не затираем хорошее значение */
+      catalogY = y;
+      anchorY = y;
+      catalogPath = window.location.pathname;
+    } catch (e) {}
+  }
+
+  /* Попап товара в Tilda меняет URL на /tproduct/<slug> — это всё ещё та же страница
+     каталога под ним, поэтому сравниваем пути «с вырезанным /tproduct/...». */
+  function sameDocument() {
+    try {
+      var strip = function (p) {
+        return String(p || '').replace(/\/tproduct\/.*$/, '/');
+      };
+      if (!catalogPath) return true;
+      return strip(catalogPath) === strip(window.location.pathname);
+    } catch (e) { return true; }
+  }
+
+  function restoreCatalogPosition() {
+    try {
+      if (!catalogY || catalogY < 40) return;
+      if (!sameDocument()) return;                            /* ушли со страницы — не лезем */
+      if (userScrolledSinceClose) return;                     /* пользователь уже листает — не трогаем */
+      if (sinceCloseAt && Date.now() - sinceCloseAt > 700) return; /* окно восстановления истекло */   /* ушли со страницы — не лезем */
+      if (Date.now() - lastScrollIntentAt < 300) return;      /* пользователь уже листает сам */
+      var curY = readWinY();
+      if (Math.abs(curY - catalogY) < 60) return;             /* уже на месте */
+      markOurScroll();
+      (window.__stilfyRawScrollTo || window.scrollTo).call(window, 0, catalogY);
+    } catch (e) {}
+  }
+
+  function scheduleCatalogRestore() {
+    [0, 80, 220, 480, 900].forEach(function (ms) {
+      setTimeout(restoreCatalogPosition, ms);
+    });
+  }
+
+  function bumpScrollEpoch() { scrollEpoch++; }
+
+  function armCloseGuard() { closeGuardUntil = Date.now() + 1200; }
+
+  function markOurScroll() { ourScrollAt = Date.now(); }
+
+  /* Только реальное движение пальца/колеса. touchstart здесь был ошибкой:
+     тап по крестику «заряжал» защиту, и она глушила восстановление позиции
+     самой Tilda — страница оставалась на нуле, то есть вверху. */
+  ['touchmove', 'wheel'].forEach(function (evtName) {
+    document.addEventListener(evtName, function () {
+      lastScrollIntentAt = Date.now();
+      if (sinceCloseAt && Date.now() - sinceCloseAt < 2500) userScrolledSinceClose = true;
+    }, { passive: true, capture: true });
+  });
+
+  /* Инерционный скролл iOS после свайпа НЕ присылает touchmove — ловим также
+     сами события scroll, иначе таймеры решают, что листать никто не начал,
+     и откатывают страницу. Наши собственные программные скроллы намерением
+     пользователя не считаем. */
+  function holdPopupAnchor() {
+    try {
+      var pop = document.querySelector('.t-popup.stilfy-fs-popup');
+      if (!pop || !pop.classList.contains('t-popup_show')) return false;
+      var y = readWinY();
+      if (Math.abs(y - anchorY) <= 8) return false;
+      markOurScroll();
+      (window.__stilfyRawScrollTo || window.scrollTo).call(window, 0, anchorY);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  window.addEventListener('scroll', function () {
+    if (holdPopupAnchor()) return;
+    if (Date.now() - ourScrollAt > 150) {
+      if (!isPopupOpenNow()) anchorY = readWinY();
+      lastScrollIntentAt = Date.now();
+      /* Сброс в ноль в момент закрытия — не пользовательский скролл, его
+         игнорируем. А вот заметное движение вниз — точно человек. */
+      if (sinceCloseAt && Date.now() - sinceCloseAt < 2500 && readWinY() > 200) {
+        userScrolledSinceClose = true;
+      }
+      noteScrollPosition(false);
+    }
+  }, { passive: true, capture: true });
+
+  /* ---------------------------------------------------------------------
+     ЗАЩИТА ОТ ПРОГРАММНОГО ПРЫЖКА ПОСЛЕ ЗАКРЫТИЯ
+     Tilda (и браузер при возврате фокуса) восстанавливает сохранённую позицию
+     через scrollTo — если пользователь уже начал листать, это выглядит как
+     «перекинуло на карточку, из которой вышел». Короткое окно после закрытия
+     отсекаем такие прыжки, не мешая обычному скроллу.
+     --------------------------------------------------------------------- */
+  var rawScrollTo = window.scrollTo;
+
+  function isGuardActive() {
+    /* Блокируем только когда пользователь РЕАЛЬНО листает прямо сейчас.
+       Окно в 900мс ловило обычный тап и глушило восстановление позиции —
+       из-за этого страница оставалась вверху. */
+    return Date.now() < closeGuardUntil && (Date.now() - lastScrollIntentAt) < 450;
+  }
+
+  function readArgsY(args) {
+    if (!args || !args.length) return null;
+    if (typeof args[0] === 'number' && typeof args[1] === 'number' && !isNaN(args[0]) && !isNaN(args[1])) return args[1];
+    if (args[0] && typeof args[0] === 'object' && typeof args[0].top === 'number' && !isNaN(args[0].top)) return args[0].top;
+    return null;
+  }
+
+  ['scrollTo', 'scroll', 'scrollBy'].forEach(function (fnName) {
+    var orig = window[fnName];
+    if (typeof orig !== 'function') return;
+    var wrapped = function () {
+      try {
+        if (isGuardActive() && fnName !== 'scrollBy') {
+          var targetY = readArgsY(arguments);
+          var curY = window.pageYOffset || (document.scrollingElement ? document.scrollingElement.scrollTop : 0) || 0;
+          if (targetY !== null && Math.abs(targetY - curY) > 60) return;
+        }
+      } catch (eGuard) {}
+      return orig.apply(window, arguments);
+    };
+    window[fnName] = wrapped;
+  });
+
+  if (window.Element && Element.prototype && Element.prototype.scrollIntoView) {
+    var rawScrollIntoView = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function () {
+      try { if (isGuardActive()) return; } catch (eSiv) {}
+      return rawScrollIntoView.apply(this, arguments);
+    };
+  }
+
+  function getScrollHost(el) {
+    var node = el && el.parentElement;
+    while (node && node !== document.body && node !== document.documentElement) {
+      var st = null;
+      try { st = window.getComputedStyle(node); } catch (e) { st = null; }
+      if (st && /(auto|scroll|overlay)/.test(st.overflowY) && node.scrollHeight > node.clientHeight + 1) return node;
+      node = node.parentElement;
+    }
+    return null;
+  }
+
+  function captureScroll(el) {
+    var host = null;
+    try { host = getScrollHost(el); } catch (e) { host = null; }
+    var winY = 0;
+    try {
+      winY = window.pageYOffset || (document.scrollingElement ? document.scrollingElement.scrollTop : 0) || 0;
+    } catch (e) {}
+    return { host: host, top: host ? host.scrollTop : 0, winY: winY, epoch: scrollEpoch };
+  }
+
+  function applyScrollSnapshot(snap) {
+    if (!snap) return;
+    /* снимок сделан до закрытия попапа (или в другой его жизни) — неактуален */
+    if (snap.epoch !== undefined && snap.epoch !== scrollEpoch) return;
+    try {
+      if (snap.host && snap.host.isConnected && Math.abs(snap.host.scrollTop - snap.top) > 1) {
+        snap.host.scrollTop = snap.top;
+      }
+    } catch (e) {}
+    try {
+      if (snap.winY > 0) {
+        var nowY = window.pageYOffset || (document.scrollingElement ? document.scrollingElement.scrollTop : 0) || 0;
+        if (Math.abs(nowY - snap.winY) > 4) {
+          markOurScroll();
+          (window.__stilfyRawScrollTo || window.scrollTo).call(window, 0, snap.winY);
+        }
+      }
+    } catch (e) {}
+  }
+
+  function restoreScrollLater(snap, delays) {
+    if (!snap) return;
+    var myEpoch = scrollEpoch;
+    (delays || [0, 16, 60, 140, 320, 620]).forEach(function (ms) {
+      setTimeout(function () {
+        /* попап закрыли — снимки «до закрытия» больше не применяем */
+        if (myEpoch !== scrollEpoch) return;
+        /* пользователь сам начал листать — не мешаем */
+        if (Date.now() - lastScrollIntentAt < 300) return;
+        applyScrollSnapshot(snap);
+      }, ms);
+    });
+  }
+
+  window.__stilfyRawScrollTo = rawScrollTo;
+
+  var scrollGuardStack = [];
+
+  function stabilizeScroll(el, work) {
+    if (scrollGuardStack.length) {
+      var outer = scrollGuardStack[0];
+      try { work(); } finally { applyScrollSnapshot(outer); restoreScrollLater(outer); }
+      return;
+    }
+    var snap = captureScroll(el);
+    scrollGuardStack.push(snap);
+    try {
+      work();
+    } finally {
+      applyScrollSnapshot(snap);
+      scrollGuardStack.pop();
+      restoreScrollLater(snap);
+    }
+  }
+
+  function pinModuleHeight(el) {
+    if (!el || !el.getBoundingClientRect) return function () {};
+    var h = Math.round(el.getBoundingClientRect().height);
+    if (h < 40) return function () {};
+    el.style.minHeight = h + 'px';
+    var released = false;
+    return function release() {
+      if (released) return;
+      released = true;
+      setTimeout(function () {
+        requestAnimationFrame(function () { el.style.minHeight = ''; });
+      }, 240);
+    };
+  }
+
+  function softSwapGalleryImages(mobWrap, urls) {
+    if (!mobWrap || !mobWrap.__slideImgs) return false;
+    var slides = mobWrap.__slideImgs || [];
+    var thumbs = mobWrap.__thumbImgs || [];
+    if (slides.length !== urls.length) return false;
+    urls.forEach(function (u, i) {
+      try {
+        if (slides[i] && slides[i].getAttribute('src') !== u) slides[i].setAttribute('src', u);
+        if (thumbs[i] && thumbs[i].getAttribute('src') !== u) thumbs[i].setAttribute('src', u);
+      } catch (e) {}
+    });
+    mobWrap.__urls = urls.slice();
+    return true;
+  }
+
+  var API_PAGE_SIZE = 100;
+  var API_MAX_PAGES = 30;
+
+  var isRunning = false;
+  var timer = null;
+  var observer = null;
+  var itemsBySku = new Map();
+  var itemsByUid = new Map();
+  var galleryBySku = new Map();
+  var productsListStarted = false;
+  var productsListCompleted = false;
+  var homeFetchStarted = false;
+  var storeMeta = { storepartuid: '', recid: '' };
+
+  /* Артикулы (без размера), для которых показывается поле роста. Пример: 't-shirt_star' */
+  var HEIGHT_ARTICLES = ['t-shirt_star', 't-shirt_mir'];
+  function isHeightArticle(base) {
+    var key = String(base || '').toLowerCase().trim();
+    return HEIGHT_ARTICLES.some(function (a) {
+      var p = parseSku(a);
+      return (p ? p.base : String(a).toLowerCase().trim()) === key;
+    });
+  }
+  var colorGroupByBase = new Map();
+  var colorMetaByBase = new Map();
+  COLOR_GROUPS.forEach(function (grp) {
+    if (!grp || !Array.isArray(grp.variants)) return;
+    grp.variants.forEach(function (v) {
+      if (!v || !v.base) return;
+      var key = String(v.base).toLowerCase().trim();
+      colorGroupByBase.set(key, grp);
+      colorMetaByBase.set(key, {
+        base: key,
+        label: v.label || v.base
+      });
+    });
+  });
+  function detectStoreMeta() {
+    if (storeMeta.storepartuid && storeMeta.recid) return storeMeta;
+    var storeEl = document.querySelector('.t-store');
+    var recEl = storeEl ? storeEl.closest('.r[id^="rec"]') : document.querySelector('.r[id^="rec"]');
+    if (recEl) {
+      storeMeta.recid = recEl.id.replace('rec', '');
+      var spAttr = storeEl ? storeEl.getAttribute('data-storepart-uid') : '';
+      if (spAttr) {
+        storeMeta.storepartuid = spAttr;
+      } else {
+        var m = recEl.innerHTML.match(/storepart\s*:\s*['"]([^'"]+)['"]/);
+        if (m && m.at(1)) storeMeta.storepartuid = m.at(1);
+      }
+    }
+    if (!storeMeta.storepartuid) {
+      var pageMatch = document.documentElement.innerHTML.match(/storepart\s*:\s*['"]([^'"]+)['"]/);
+      if (pageMatch && pageMatch.at(1)) storeMeta.storepartuid = pageMatch.at(1);
+    }
+    return storeMeta;
+  }
+
+  function ensureTildaSkuStub(card) {
+    if (!card || !card.classList.contains('t-store__card')) return;
+    if (card.querySelector('.js-store-prod-sku')) return;
+    var stub = document.createElement('span');
+    stub.className = 'js-store-prod-sku stilfy-sku-stub';
+    card.appendChild(stub);
+  }
+
+  function parseSku(sku) {
+    if (!sku) return null;
+    var clean = String(sku).replace(/^Артикул:\s*/i, '').trim();
+    var m = clean.match(SKU_REGEX);
+    if (!m || m.length < 3) return null;
+    var base = m.at(1);
+    var size = m.at(2);
+    if (!base || !size) return null;
+    return { base: base.toLowerCase(), size: size.toUpperCase() };
+  }
+
+  function parsePriceNumber(priceStr) {
+    if (!priceStr) return 0;
+    var num = String(priceStr).replace(/[^\d.,]/g, '').replace(',', '.');
+    return parseFloat(num) || 0;
+  }
+
+  function saveCache(allItems) {
+    if (!allItems || !allItems.length) return;
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(allItems)); } catch (e) {}
+  }
+
+  function loadCache() {
+    try {
+      var raw = localStorage.getItem(CACHE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) { return []; }
+  }
+
+  function getSkuElement(root) {
+    return root.querySelector('.js-product-sku, .js-store-prod-sku:not(.stilfy-sku-stub), .t-store__prod-popup__sku, .t-store__product-popup__sku');
+  }
+
+  function normalizeImgUrl(url) {
+    if (!url) return '';
+    return String(url).trim().replace(/^url\(["']?/, '').replace(/["']?\)$/, '');
+  }
+
+  function getFileFingerprint(url) {
+    var clean = normalizeImgUrl(url).split('?').at(0);
+    var fileName = clean.split('/').pop() || clean;
+    return fileName.replace(/\.webp$/i, '').toLowerCase();
+  }
+
+  function uniqueUrls(list) {
+    var out = [];
+    var seenFingerprints = new Set();
+    (list || []).forEach(function (raw) {
+      var u = normalizeImgUrl(raw);
+      if (!u || u.indexOf('data:image') === 0 || u.indexOf('/-/empty/') !== -1) return;
+      if (u.indexOf('://tildacdn.com') !== -1 && u.indexOf('/-/') !== -1) {
+        u = u.replace('://tildacdn.com', '://tildacdn.com')
+             .replace(/\/-\/[^/]+\/[^/]+(\/-\/[^/]+\/[^/]+)*\/-\/format\/webp\//, '/')
+             .replace(/\/-\/cover\/[^/]+\/[^/]+\/[^/]+\/-\/format\/webp\//, '/')
+             .replace(/\.webp$/i, '');
+      }
+      var fp = getFileFingerprint(u);
+      if (fp && !seenFingerprints.has(fp)) {
+        seenFingerprints.add(fp);
+        out.push(u);
+      }
+    });
+    return out;
+  }
+
+  function extractGalleryFromTildaProduct(prod) {
+    if (!prod) return [];
+    var urls = [];
+    if (prod.gallery) {
+      var galRaw = prod.gallery;
+      if (typeof galRaw === 'string') {
+        try { galRaw = JSON.parse(galRaw); } catch (e) { galRaw = []; }
+      }
+      if (Array.isArray(galRaw)) {
+        galRaw.forEach(function (g) {
+          urls.push(g && g.img ? g.img : g);
+        });
+      }
+    }
+    if (!urls.length && prod.img) urls.push(prod.img);
+    return uniqueUrls(urls);
+  }
+
+  function extractCardImages(card) {
+    var urls = [];
+    var isPopupOrPage = !card.classList.contains('t-store__card');
+
+    if (isPopupOrPage) {
+      card.querySelectorAll('.js-store-desktop-custom-gallery .t-store__prod-popup__wrapper:not(.stilfy-cloned-slide) img').forEach(function (imgEl) {
+        urls.push(imgEl.getAttribute('data-original') || imgEl.getAttribute('src'));
+      });
+    }
+
+    if (!urls.length) {
+      var firstImg = card.querySelector('.js-product-img, .t-slds__bgimg, img');
+      if (firstImg) {
+        urls.push(firstImg.getAttribute('data-original') || firstImg.getAttribute('src') || (firstImg.style && firstImg.style.backgroundImage));
+      }
+    }
+    if (!urls.length) urls.push(card.getAttribute('data-product-img'));
+    return uniqueUrls(urls);
+  }
+
+  function fetchAllProductGalleries(onBatchDone) {
+    if (productsListCompleted) {
+      if (onBatchDone) onBatchDone();
+      return;
+    }
+    if (productsListStarted) return;
+
+    var meta = detectStoreMeta();
+    if (!meta.storepartuid) return;
+
+    productsListStarted = true;
+    var endpoint = window.t_store_endpoint || '://tildaapi.com';
+    var loadedTotal = 0;
+
+    function fetchSlice(sliceNum) {
+      if (sliceNum > API_MAX_PAGES) {
+        productsListCompleted = true;
+        return;
+      }
+
+      var params = new URLSearchParams({
+        storepartuid: meta.storepartuid,
+        recid: meta.recid || '',
+        c: String(Date.now()),
+        getparts: 'true',
+        getoptions: 'true',
+        slice: String(sliceNum),
+        size: String(API_PAGE_SIZE)
+      });
+
+      var url = 'https://' + endpoint + '/api/getproductslist/?' + params.toString();
+
+      fetch(url)
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          var batch = (data && Array.isArray(data.products)) ? data.products : [];
+          if (!batch.length) {
+            productsListCompleted = true;
+            return;
+          }
+
+          loadedTotal += batch.length;
+
+          var cacheMap = new Map();
+          loadCache().forEach(function (c) { cacheMap.set(c.sku.toLowerCase(), c); });
+
+          batch.forEach(function (prod) {
+            var rawSku = String(prod.sku || '').trim();
+            var parsed = parseSku(rawSku);
+            if (!parsed) return;
+
+            var skuKey = rawSku.toLowerCase();
+            var fullImgs = extractGalleryFromTildaProduct(prod);
+            if (fullImgs.length) galleryBySku.set(skuKey, fullImgs);
+
+            var qty = (prod.quantity !== undefined && prod.quantity !== '' && prod.quantity !== null)
+              ? parseInt(prod.quantity, 10)
+              : 1;
+            var inStock = !isNaN(qty) ? qty > 0 : true;
+            var priceStr = prod.price ? String(prod.price) : '';
+
+            var existing = itemsBySku.get(skuKey) || cacheMap.get(skuKey) || {};
+            var merged = {
+              sku: rawSku,
+              base: parsed.base,
+              size: parsed.size,
+              uid: String(prod.uid || existing.uid || ''),
+              lid: String(prod.lid || existing.lid || ''),
+              storepartuid: meta.storepartuid,
+              recid: meta.recid,
+              priceText: existing.priceText || (priceStr ? priceStr + ' р.' : ''),
+              priceNum: existing.priceNum || parsePriceNumber(priceStr),
+              title: prod.title || existing.title || '',
+              img: (fullImgs.at(0)) || existing.img || '',
+              imgs: fullImgs.length ? fullImgs : (existing.imgs || []),
+              url: prod.url || existing.url || '',
+              inStock: existing.inStock !== undefined ? existing.inStock : inStock,
+              qty: !isNaN(qty) ? qty : (existing.qty !== undefined ? existing.qty : 1)
+            };
+
+            itemsBySku.set(skuKey, merged);
+            if (merged.uid) itemsByUid.set(merged.uid, merged);
+            cacheMap.set(skuKey, merged);
+          });
+
+          if (cacheMap.size) saveCache(Array.from(cacheMap.values()));
+          if (onBatchDone) onBatchDone();
+
+          var serverTotal = data && data.total ? parseInt(data.total, 10) : 0;
+          var hasMore = batch.length >= API_PAGE_SIZE && (!serverTotal || loadedTotal < serverTotal);
+          if (hasMore) {
+            fetchSlice(sliceNum + 1);
+          } else {
+            productsListCompleted = true;
+          }
+        })
+        .catch(function () {
+          productsListStarted = false;
+        });
+    }
+
+    fetchSlice(1);
+  }
+  function extractItemData(card) {
+    ensureTildaSkuStub(card);
+    detectStoreMeta();
+    var skuEl = getSkuElement(card);
+    var rawSku = card.getAttribute('data-product-sku') || (skuEl ? skuEl.textContent.replace(/^Артикул:\s*/i, '').trim() : '');
+    var parsed = parseSku(rawSku);
+    if (!parsed) return null;
+
+    var skuKey = rawSku.trim().toLowerCase();
+    var priceEl = card.querySelector('.js-product-price, .js-store-prod-price-val');
+    var titleEl = card.querySelector('.js-product-name, .js-store-prod-name');
+    var linkEl = card.querySelector('a[href*="/tproduct/"]');
+    var invAttr = card.getAttribute('data-product-inv');
+    var outOfStockText = card.textContent.indexOf('Нет в наличии') !== -1;
+
+    var qty = null;
+    if (invAttr !== null && invAttr !== '' && !isNaN(Number(invAttr))) {
+      qty = parseInt(invAttr, 10);
+    }
+
+    var inStock = true;
+    if (outOfStockText) {
+      inStock = false;
+      if (qty === null) qty = 0;
+    } else if (qty !== null) {
+      inStock = qty > 0;
+    }
+
+    var priceText = priceEl ? priceEl.textContent.trim() : '';
+    var imgs = extractCardImages(card);
+    if (!galleryBySku.has(skuKey) && imgs.length) {
+      galleryBySku.set(skuKey, imgs);
+    }
+
+    return {
+      card: card,
+      sku: rawSku.trim(),
+      base: parsed.base,
+      size: parsed.size,
+      uid: card.getAttribute('data-product-uid') || '',
+      lid: card.getAttribute('data-product-lid') || '',
+      storepartuid: storeMeta.storepartuid,
+      recid: storeMeta.recid,
+      priceText: priceText,
+      priceNum: parsePriceNumber(priceText),
+      title: titleEl ? titleEl.textContent.trim() : '',
+      img: imgs.at(0) || '',
+      imgs: galleryBySku.get(skuKey) || imgs,
+      url: linkEl ? linkEl.getAttribute('href') : (card.getAttribute('data-product-url') || ''),
+      inStock: inStock,
+      qty: qty !== null ? qty : (inStock ? 1 : 0)
+    };
+  }
+
+  function deduplicateBySize(items) {
+    var bySize = new Map();
+    items.forEach(function (it) {
+      var prev = bySize.get(it.size);
+      if (!prev) {
+        bySize.set(it.size, it);
+      } else {
+        var prevScore = (prev.inStock ? 100000 : 0) + (Number(prev.qty) || 0);
+        var currScore = (it.inStock ? 100000 : 0) + (Number(it.qty) || 0);
+        if (currScore > prevScore || (!prev.img && it.img && currScore === prevScore)) {
+          bySize.set(it.size, it);
+        }
+      }
+    });
+    return Array.from(bySize.values());
+  }
+
+  function getGroupMaxStock(groupItems) {
+    var maxFound = 0;
+    if (Array.isArray(groupItems)) {
+      groupItems.forEach(function (it) {
+        var q = Number(it.qty) || 0;
+        if (q > maxFound) maxFound = q;
+      });
+    }
+    return Math.max(maxFound, DEFAULT_MAX_STOCK);
+  }
+
+  function buildCleanGalleryWrapper(templateWrap, url, zoomIdx) {
+    var wrap = document.createElement('div');
+    wrap.className = templateWrap ? templateWrap.className : 't-store__prod-popup__wrapper t-store__prod-popup__wrapper__col2_fixed';
+    wrap.classList.remove('stilfy-slide-hidden');
+    wrap.classList.add('stilfy-cloned-slide');
+
+    var img = document.createElement('img');
+    img.className = 't-store__prod-popup__columns t-zoomable loaded';
+    img.src = url;
+    img.setAttribute('data-zoom-target', String(zoomIdx));
+    img.setAttribute('data-zoomable', 'yes');
+    img.setAttribute('data-img-zoom-url', url);
+    img.style.opacity = '1';
+    img.style.filter = 'none';
+
+    wrap.appendChild(img);
+    return wrap;
+  }
+
+  function updatePopupImages(box, item) {
+    if (!box || !item) return;
+
+    var skuKey = String(item.sku || '').toLowerCase().trim();
+    var skuGal = galleryBySku.get(skuKey);
+    var imgsList = uniqueUrls(
+      (skuGal && skuGal.length)
+        ? skuGal
+        : ((Array.isArray(item.imgs) && item.imgs.length) ? item.imgs : (item.img ? [item.img] : []))
+    );
+
+    if (!imgsList.length) return;
+
+    box.setAttribute('data-product-img', imgsList.at(0));
+
+    /* Та же подборка фото — не трогаем галерею вообще (переключение размера
+       внутри одного цвета больше не вызывает ни перерисовки, ни скачка). */
+    var imgSignature = imgsList.join('|');
+    var galleryAlive = !!box.querySelector('.stilfy-mob-gallery, .js-store-desktop-custom-gallery .stilfy-cloned-slide');
+    if (box.__stilfyImgSignature === imgSignature && galleryAlive) return;
+    box.__stilfyImgSignature = imgSignature;
+
+    // 1. Десктопная двухколоночная галерея (.js-store-desktop-custom-gallery)
+    var customGallery = box.querySelector('.js-store-desktop-custom-gallery');
+    var releaseDesktopHeight = pinModuleHeight(customGallery);
+    if (customGallery) {
+      var firstOrigWrap = customGallery.querySelector('.t-store__prod-popup__wrapper:not(.stilfy-cloned-slide)');
+      customGallery.querySelectorAll('.stilfy-cloned-slide').forEach(function (el) { el.remove(); });
+      customGallery.querySelectorAll('.t-store__prod-popup__wrapper:not(.stilfy-cloned-slide)').forEach(function (orig) {
+        orig.classList.add('stilfy-slide-hidden');
+      });
+
+      imgsList.forEach(function (url, idx) {
+        var cleanWrap = buildCleanGalleryWrapper(firstOrigWrap, url, idx + 1);
+        customGallery.appendChild(cleanWrap);
+      });
+      setTimeout(releaseDesktopHeight, 400);
+    }
+
+    // 2. Мобильный полноразмерный свайп-слайдер во всю ширину экрана
+    var sliderHost = box.querySelector('.js-store-prod-slider') || box.querySelector('.t-slds');
+    if (!sliderHost) return;
+
+    var existingMob = box.querySelector('.stilfy-mob-gallery');
+    var prevGalleryHeight = existingMob ? Math.round(existingMob.getBoundingClientRect().height) : 0;
+    var prevUrls = existingMob && existingMob.__urls ? existingMob.__urls : null;
+
+    /* Мягкая подмена: столько же фото — просто меняем src у существующих слайдов.
+       DOM не пересобирается, высота не меняется, прыжка нет. */
+    if (window.innerWidth <= 960 && existingMob && prevUrls && prevUrls.join('|') !== imgSignature && softSwapGalleryImages(existingMob, imgsList)) {
+      return;
+    }
+
+    if (existingMob) existingMob.remove();
+
+    if (window.innerWidth <= 960) {
+      var mobWrap = document.createElement('div');
+      mobWrap.className = 'stilfy-mob-gallery';
+      mobWrap.style.cssText = 'width:100%;margin:0 0 14px;position:relative;';
+      /* Резервируем высоту прежней галереи, чтобы во время загрузки новых фото
+         блок не схлопнулся и страница не «уехала» вверх */
+      if (prevGalleryHeight > 40) mobWrap.style.minHeight = prevGalleryHeight + 'px';
+
+      var trackWrap = document.createElement('div');
+      trackWrap.style.cssText = 'position:relative;width:100%;overflow:hidden;';
+
+      var track = document.createElement('div');
+      track.style.cssText = 'display:flex;align-items:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:none;width:100%;background:#ffffff;';
+
+      var thumbsRow = document.createElement('div');
+      thumbsRow.style.cssText = 'display:flex;gap:8px;margin-top:10px;padding:0 14px;overflow-x:auto;';
+
+      var thumbNodes = [];
+      var mainImgs = [];
+      var thumbImgs = [];
+      var activeIndex = 0;
+
+      function goToSlide(targetIdx) {
+        var safeIdx = Math.max(0, Math.min(targetIdx, imgsList.length - 1));
+        activeIndex = safeIdx;
+        track.scrollTo({ left: safeIdx * track.clientWidth, behavior: 'smooth' });
+        thumbNodes.forEach(function (tEl, i) {
+          tEl.style.borderColor = (i === safeIdx) ? '#111111' : 'transparent';
+          tEl.style.opacity = (i === safeIdx) ? '1' : '0.6';
+        });
+      }
+
+      imgsList.forEach(function (url, idx) {
+        var slide = document.createElement('div');
+        slide.style.cssText = 'flex:0 0 100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;';
+
+        var img = document.createElement('img');
+        img.src = url;
+        img.style.cssText = 'width:100%;height:auto;display:block;';
+        mainImgs.push(img);
+        slide.appendChild(img);
+        track.appendChild(slide);
+
+        var thumb = document.createElement('button');
+        thumb.type = 'button';
+        thumb.style.cssText = 'width:48px;height:64px;padding:0;border:1.5px solid ' + (idx === 0 ? '#111111' : 'transparent') + ';border-radius:3px;overflow:hidden;flex:0 0 auto;background:#f5f5f5;cursor:pointer;opacity:' + (idx === 0 ? '1' : '0.6') + ';transition:opacity 0.15s,border-color 0.15s;';
+
+        var tImg = document.createElement('img');
+        tImg.src = url;
+        tImg.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;';
+        thumbImgs.push(tImg);
+        thumb.appendChild(tImg);
+
+        thumb.addEventListener('click', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          goToSlide(idx);
+        });
+
+        thumbsRow.appendChild(thumb);
+        thumbNodes.push(thumb);
+      });
+
+      trackWrap.appendChild(track);
+
+      if (imgsList.length > 1) {
+        var arrowBaseCss = 'position:absolute;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;border:none;background:rgba(255,255,255,0.85);color:#111111;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:5;box-shadow:0 1px 4px rgba(0,0,0,0.12);';
+
+        var prevBtn = document.createElement('button');
+        prevBtn.type = 'button';
+        prevBtn.innerHTML = '&#8249;';
+        prevBtn.style.cssText = arrowBaseCss + 'left:10px;';
+        prevBtn.addEventListener('click', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          goToSlide(activeIndex > 0 ? activeIndex - 1 : imgsList.length - 1);
+        });
+
+        var nextBtn = document.createElement('button');
+        nextBtn.type = 'button';
+        nextBtn.innerHTML = '&#8250;';
+        nextBtn.style.cssText = arrowBaseCss + 'right:10px;';
+        nextBtn.addEventListener('click', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          goToSlide(activeIndex < imgsList.length - 1 ? activeIndex + 1 : 0);
+        });
+
+        trackWrap.appendChild(prevBtn);
+        trackWrap.appendChild(nextBtn);
+      }
+
+      var scrollTimer = null;
+      track.addEventListener('scroll', function () {
+        if (scrollTimer) clearTimeout(scrollTimer);
+        scrollTimer = setTimeout(function () {
+          var w = track.clientWidth || 1;
+          var curIdx = Math.round(track.scrollLeft / w);
+          activeIndex = curIdx;
+          thumbNodes.forEach(function (tEl, i) {
+            tEl.style.borderColor = (i === curIdx) ? '#111111' : 'transparent';
+            tEl.style.opacity = (i === curIdx) ? '1' : '0.6';
+          });
+        }, 50);
+      }, { passive: true });
+
+      mobWrap.__slideImgs = mainImgs.slice();
+      mobWrap.__thumbImgs = thumbImgs.slice();
+      mobWrap.__urls = imgsList.slice();
+
+      if (mobWrap.style.minHeight) {
+        var pendingImgs = mainImgs.length;
+        var releaseMobHeight = function () { mobWrap.style.minHeight = ''; };
+        var onImgSettled = function () {
+          pendingImgs--;
+          if (pendingImgs <= 0) setTimeout(releaseMobHeight, 40);
+        };
+        mainImgs.forEach(function (gImg) {
+          if (gImg.complete) { onImgSettled(); return; }
+          gImg.addEventListener('load', onImgSettled, { once: true });
+          gImg.addEventListener('error', onImgSettled, { once: true });
+        });
+        setTimeout(releaseMobHeight, 1600);
+      }
+
+      mobWrap.appendChild(trackWrap);
+      mobWrap.appendChild(thumbsRow);
+      sliderHost.appendChild(mobWrap);
+    }
+  }
+
+  function renderOrUpdateStockBar(rootEl, qty, maxStock) {
+    var existingBar = rootEl.querySelector('.stilfy-stock-bar-wrap');
+    if (qty === null || qty === undefined || isNaN(Number(qty))) {
+      if (existingBar) existingBar.remove();
+      return;
+    }
+
+    var numericQty = Math.max(0, parseInt(qty, 10));
+var safeMax = Math.max(Number(maxStock) || DEFAULT_MAX_STOCK, numericQty, 1);
+var ratio = numericQty === 0 ? 0 : Math.min(numericQty / safeMax, 1);
+var widthStyle = 'calc(44px + (100% - 44px) * ' + ratio.toFixed(4) + ')';
+var labelText = numericQty + ' шт.';
+if (existingBar) {
+var fillEl = existingBar.querySelector('.stilfy-stock-fill');
+var pillEl = existingBar.querySelector('.stilfy-stock-pill');
+if (fillEl) {
+fillEl.style.width = widthStyle;
+if (numericQty === 0) fillEl.classList.add('is-zero');
+else fillEl.classList.remove('is-zero');
+}
+if (pillEl) pillEl.textContent = labelText;
+return;
+}
+var zeroClass = numericQty === 0 ? ' is-zero' : '';
+var barWrap = document.createElement('div');
+barWrap.className = 'stilfy-stock-bar-wrap';
+var track = document.createElement('div');
+track.className = 'stilfy-stock-track';
+var fill = document.createElement('div');
+fill.className = 'stilfy-stock-fill' + zeroClass;
+fill.style.width = widthStyle;
+var pill = document.createElement('span');
+pill.className = 'stilfy-stock-pill';
+pill.textContent = labelText;
+fill.appendChild(pill);
+track.appendChild(fill);
+barWrap.appendChild(track);
+var targetPlace =
+rootEl.querySelector('.t-store__prod-popup__btn-wrapper') ||
+rootEl.querySelector('.t-store__product-popup__btn-wrapper') ||
+rootEl.querySelector('.t-store__card__btn-wrapper') ||
+rootEl.querySelector('.t-store__prod-popup__price-wrapper') ||
+rootEl.querySelector('.t-store__product-popup__price-wrapper') ||
+rootEl.querySelector('.t-store__card__textwrapper');
+if (targetPlace && targetPlace.parentNode) {
+if (targetPlace.classList.contains('t-store__card__textwrapper')) targetPlace.appendChild(barWrap);
+else targetPlace.parentNode.insertBefore(barWrap, targetPlace);
+}
+}
+function fetchCatalogFromHome() {
+if (homeFetchStarted) return;
+homeFetchStarted = true;
+fetch('/')
+.then(function (r) { return r.text(); })
+.then(function (html) {
+var doc = new DOMParser().parseFromString(html, 'text/html');
+var recEl = doc.querySelector('.t-store')?.closest('.r[id^="rec"]');
+if (recEl) {
+storeMeta.recid = recEl.id.replace('rec', '');
+var m = recEl.innerHTML.match(/storepart\s*:\s*'"['"]/);
+if (m && m.at(1)) storeMeta.storepartuid = m.at(1);
+}
+var cards = Array.from(doc.querySelectorAll('.t-store__card'));
+var parsedMap = new Map();
+loadCache().forEach(function (c) { parsedMap.set(c.sku.toLowerCase(), c); });
+cards.forEach(function (c) {
+var it = extractItemData(c);
+if (it) {
+delete it.card;
+parsedMap.set(it.sku.toLowerCase(), it);
+itemsBySku.set(it.sku.toLowerCase(), it);
+if (it.uid) itemsByUid.set(String(it.uid), it);
+}
+});
+if (parsedMap.size) {
+saveCache(Array.from(parsedMap.values()));
+fetchAllProductGalleries(function () {
+bindPopupAndPage();
+});
+bindPopupAndPage();
+}
+})
+.catch(function () {});
+}
+function getItemsForBase(baseKey, cache) {
+var rawGroup = [];
+itemsBySku.forEach(function (val) {
+if (val.base === baseKey) rawGroup.push(val);
+});
+if (!rawGroup.length && cache && cache.length) {
+rawGroup = cache.filter(function (c) { return c.base === baseKey; });
+}
+var group = deduplicateBySize(rawGroup);
+group.sort(function (a, b) {
+var ia = SIZE_ORDER.indexOf(a.size);
+var ib = SIZE_ORDER.indexOf(b.size);
+return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+});
+return group;
+}
+function processCatalogGrids() {
+var storeContainers = Array.from(document.querySelectorAll('.t-store'));
+if (!storeContainers.length) return;
+detectStoreMeta();
+fetchAllProductGalleries();
+var cacheMap = new Map();
+loadCache().forEach(function (c) {
+var skuKey = c.sku.toLowerCase();
+cacheMap.set(skuKey, c);
+if (c.uid) itemsByUid.set(String(c.uid), c);
+if (Array.isArray(c.imgs) && c.imgs.length && !galleryBySku.has(skuKey)) {
+galleryBySku.set(skuKey, uniqueUrls(c.imgs));
+}
+if (c.storepartuid && !storeMeta.storepartuid) storeMeta.storepartuid = c.storepartuid;
+if (c.recid && !storeMeta.recid) storeMeta.recid = c.recid;
+});
+storeContainers.forEach(function (storeContainer) {
+var cards = Array.from(storeContainer.querySelectorAll('.t-store__card'));
+if (!cards.length) return;
+var rawGroups = new Map();
+cards.forEach(function (card) {
+ensureTildaSkuStub(card);
+var item = extractItemData(card);
+if (!item) {
+var rawInv = card.getAttribute('data-product-inv');
+if (rawInv !== null && rawInv !== '' && !isNaN(Number(rawInv))) {
+var q = parseInt(rawInv, 10);
+renderOrUpdateStockBar(card, q, DEFAULT_MAX_STOCK);
+}
+return;
+}
+if (!rawGroups.has(item.base)) rawGroups.set(item.base, []);
+rawGroups.get(item.base).push(item);
+});
+rawGroups.forEach(function (rawItems) {
+var uniqueItems = deduplicateBySize(rawItems);
+uniqueItems.sort(function (a, b) {
+var ia = SIZE_ORDER.indexOf(a.size);
+var ib = SIZE_ORDER.indexOf(b.size);
+return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+});
+var groupMax = getGroupMaxStock(uniqueItems);
+uniqueItems.forEach(function (u) {
+var skuKey = u.sku.toLowerCase();
+var bestGal = uniqueUrls(galleryBySku.get(skuKey) || u.imgs);
+u.imgs = bestGal;
+u.img = (bestGal && bestGal.at(0)) || u.img;
+itemsBySku.set(skuKey, u);
+if (u.uid) itemsByUid.set(String(u.uid), u);
+cacheMap.set(skuKey, {
+sku: u.sku,
+base: u.base,
+size: u.size,
+uid: u.uid,
+lid: u.lid,
+storepartuid: u.storepartuid || storeMeta.storepartuid,
+recid: u.recid || storeMeta.recid,
+priceText: u.priceText,
+priceNum: u.priceNum,
+title: u.title,
+img: u.img,
+imgs: u.imgs,
+url: u.url,
+inStock: u.inStock,
+qty: u.qty
+});
+});
+var mainCard = uniqueItems.at(0).card;
+rawItems.forEach(function (it) {
+if (it.card !== mainCard) it.card.classList.add('stilfy-card-hidden');
+else it.card.classList.remove('stilfy-card-hidden');
+});
+if (!uniqueItems.length) return;
+if (mainCard.dataset.stilfyReady === '1') return;
+mainCard.dataset.stilfyReady = '1';
+var firstInStockIdx = uniqueItems.findIndex(function (i) { return i.inStock; });
+var activeIdx = firstInStockIdx !== -1 ? firstInStockIdx : 0;
+var wrap = document.createElement('div');
+wrap.className = 'stilfy-sizes-wrap';
+
+function applyGridState(selected, activeBtn) {
+wrap.querySelectorAll('.stilfy-size-btn').forEach(function (b) { b.classList.remove('active'); });
+if (activeBtn) activeBtn.classList.add('active');
+mainCard.setAttribute('data-stilfy-chosen-sku', selected.sku);
+renderOrUpdateStockBar(mainCard, selected.qty, groupMax);
+}
+uniqueItems.forEach(function (it, idx) {
+var btn = document.createElement('button');
+btn.type = 'button';
+btn.className = 'stilfy-size-btn' + (idx === activeIdx ? ' active' : '') + (!it.inStock ? ' out-of-stock' : '');
+btn.textContent = it.size;
+btn.addEventListener('click', function (e) {
+e.preventDefault();
+e.stopPropagation();
+applyGridState(it, btn);
+});
+wrap.appendChild(btn);
+if (idx === activeIdx) applyGridState(it, btn);
+});
+var priceWrap = mainCard.querySelector('.t-store__card__price-wrapper');
+if (priceWrap && priceWrap.parentNode) priceWrap.parentNode.insertBefore(wrap, priceWrap.nextSibling);
+});
+});
+if (cacheMap.size) saveCache(Array.from(cacheMap.values()));
+}
+function isValidHeight(v) {
+  return /^\d{3}$/.test(String(v || '').trim()) && parseInt(v, 10) >= 120 && parseInt(v, 10) <= 230;
+}
+function ensureHeightField(box, afterEl) {
+  if (!box || !afterEl || !afterEl.parentNode) return;
+  if (box.querySelector('.stilfy-height-wrap')) return;
+  var wrap = document.createElement('div');
+  wrap.className = 'stilfy-height-wrap';
+  var label = document.createElement('div');
+  label.className = 'stilfy-height-label';
+  label.textContent = 'Ваш рост, см';
+  var input = document.createElement('input');
+  input.type = 'text';
+  input.inputMode = 'numeric';
+  input.maxLength = 3;
+  input.placeholder = 'Например, 178';
+  input.className = 'stilfy-height-input';
+  input.addEventListener('input', function () {
+    input.value = input.value.replace(/\D/g, '').slice(0, 3);
+    wrap.classList.remove('is-error');
+  });
+  var err = document.createElement('div');
+  err.className = 'stilfy-height-error';
+  err.textContent = 'Укажите рост от 120 до 230 см';
+  wrap.appendChild(label);
+  wrap.appendChild(input);
+  wrap.appendChild(err);
+  afterEl.parentNode.insertBefore(wrap, afterEl.nextSibling);
+}
+function syncHeightField(box, base) {
+  if (!box) return;
+  var existing = box.querySelector('.stilfy-height-wrap');
+  if (isHeightArticle(base)) {
+    if (!existing) ensureHeightField(box, box.querySelector('.stilfy-sizes-wrap'));
+  } else if (existing) {
+    existing.remove();
+  }
+}
+var nosoldCards = typeof WeakSet === 'function' ? new WeakSet() : null;
+var nosoldDone = {};
+function hideOutOfStockLabel() {
+  try {
+    var phrase = /Нет\s+в\s+наличии/i;
+    var cards = document.querySelectorAll('.t-store__card');
+    for (var c = 0; c < cards.length; c++) {
+      var card = cards[c];
+      if (nosoldCards) {
+        if (nosoldCards.has(card)) continue;
+        nosoldCards.add(card);
+      } else {
+        var key = card.getAttribute('data-product-sku') || String(c);
+        if (nosoldDone[key]) continue;
+        nosoldDone[key] = true;
+      }
+      var nodes = card.getElementsByTagName('*');
+      for (var i = 0; i < nodes.length; i++) {
+        var el = nodes[i];
+        if (el.childElementCount !== 0) continue;
+        var t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (!phrase.test(t) || t.length > 40) continue;
+        el.style.setProperty('display', 'none', 'important');
+      }
+    }
+  } catch (e) {}
+}
+function cleanAllPopups() {
+try { beginCloseCycle(); } catch (eEpoch) {}
+try {
+var act = document.activeElement;
+if (act && act !== document.body && act.closest && act.closest('.t-popup') && act.blur) act.blur();
+} catch (eBlur) {}
+document.querySelectorAll('.t-store__prod-popup, .t-store__product-popup').forEach(function (box) {
+box.querySelectorAll('.stilfy-colors-section, .stilfy-sizes-wrap, .stilfy-stock-bar-wrap, .stilfy-cloned-slide, .stilfy-mob-gallery, .stilfy-height-wrap').forEach(function (el) { el.remove(); });
+box.querySelectorAll('.stilfy-slide-hidden').forEach(function (el) { el.classList.remove('stilfy-slide-hidden'); });
+box.removeAttribute('data-stilfy-popup-sku');
+box.removeAttribute('data-stilfy-popup-color');
+box.removeAttribute('data-stilfy-rendered-uid');
+box.__stilfyImgSignature = '';
+box.__stilfySkuUid = '';
+});
+}
+function isBoxVisible(box) {
+if (!box || !document.body.contains(box)) return false;
+if (box.offsetParent === null) return false;
+var st = window.getComputedStyle(box);
+return st.display !== 'none' && st.visibility !== 'hidden';
+}
+function galleryReady(box) {
+  if (window.innerWidth > 960) return true;
+  if (!box.querySelector('.js-store-prod-slider, .t-slds')) return true;
+  return !!box.querySelector('.stilfy-mob-gallery');
+}
+function bindPopupAndPage() {
+patchTildaCatalogFunctions();
+detectStoreMeta();
+var containers = document.querySelectorAll('.t-store__prod-popup, .t-store__product-popup, .t-store__product-snippet, .js-product');
+if (!containers.length) return;
+var cache = loadCache();
+var pendingSku = '';
+try { pendingSku = sessionStorage.getItem(PENDING_SKU_KEY) || ''; } catch (e) {}
+containers.forEach(function (box) {
+if (box.classList.contains('t-store__card')) return;
+if (!isBoxVisible(box)) {
+box.querySelectorAll('.stilfy-colors-section, .stilfy-sizes-wrap, .stilfy-stock-bar-wrap, .stilfy-cloned-slide, .stilfy-mob-gallery, .stilfy-height-wrap').forEach(function (el) { el.remove(); });
+box.querySelectorAll('.stilfy-slide-hidden').forEach(function (el) { el.classList.remove('stilfy-slide-hidden'); });
+box.removeAttribute('data-stilfy-popup-sku');
+box.removeAttribute('data-stilfy-popup-color');
+box.removeAttribute('data-stilfy-rendered-uid');
+box.__stilfySkuUid = '';
+return;
+}
+var skuEl = getSkuElement(box);
+var popupProdUid = box.getAttribute('data-product-uid') || '';
+var knownByUid = popupProdUid ? itemsByUid.get(String(popupProdUid)) : null;
+
+/* ВАЖНО: приоритет у того, что пользователь выбрал в попапе.
+   itemsByUid всегда отдаёт ИСХОДНЫЙ товар, открытый по uid. Если брать SKU
+   оттуда, то любой перезапуск (MutationObserver, поллинг, tStoreRendered)
+   откатывал цвет и размер к первоначально открытым. Учитываем выбранный SKU,
+   а uid-привязку берём только когда в попап реально открыт другой товар. */
+var selectedSku = box.getAttribute('data-stilfy-popup-sku') || '';
+if (selectedSku && box.__stilfySkuUid !== popupProdUid) selectedSku = '';
+var rawSku = selectedSku || (knownByUid ? knownByUid.sku : (skuEl ? skuEl.textContent.replace(/^Артикл:\s*/i, '').trim() : ''));
+if (!rawSku) {
+var rawInv = box.getAttribute('data-product-inv');
+if (rawInv !== null && rawInv !== '' && !isNaN(Number(rawInv))) {
+var q = parseInt(rawInv, 10);
+renderOrUpdateStockBar(box, q, DEFAULT_MAX_STOCK);
+}
+return;
+}
+var parsed = parseSku(rawSku);
+if (!parsed) return;
+var renderKey = popupProdUid + '::' + parsed.base + '::' + window.location.pathname;
+var existingWrap = box.querySelector('.stilfy-sizes-wrap');
+if (existingWrap && box.getAttribute('data-stilfy-rendered-uid') === renderKey && !pendingSku && galleryReady(box)) {
+return;
+}
+var bindSnap = captureScroll(box);
+box.querySelectorAll('.stilfy-colors-section, .stilfy-sizes-wrap, .stilfy-stock-bar-wrap, .stilfy-cloned-slide, .stilfy-mob-gallery, .stilfy-height-wrap').forEach(function (el) { el.remove(); });
+box.querySelectorAll('.stilfy-slide-hidden').forEach(function (el) { el.classList.remove('stilfy-slide-hidden'); });
+box.removeAttribute('data-stilfy-popup-color');
+box.__stilfyImgSignature = '';
+box.setAttribute('data-stilfy-rendered-uid', renderKey);
+var colorGroup = colorGroupByBase.get(parsed.base) || null;
+var group = getItemsForBase(parsed.base, cache);
+if (!group.length) {
+var selfItem = extractItemData(box);
+if (selfItem) group.push(selfItem);
+}
+if (group.length < 2 && !homeFetchStarted) {
+fetchCatalogFromHome();
+}
+if (!group.length) return;
+var priceWrap = box.querySelector('.t-store__prod-popup__price-wrapper, .t-store__product-popup__price-wrapper, .js-product-price, .js-store-prod-price-val');
+if (!priceWrap || !priceWrap.parentNode) return;
+var currentBase = parsed.base;
+var currentSize = parsed.size;
+var hasPendingMatch = false;
+if (pendingSku) {
+var pParsed = parseSku(pendingSku);
+if (pParsed && pParsed.base === parsed.base) {
+currentSize = pParsed.size;
+hasPendingMatch = true;
+}
+try { sessionStorage.removeItem(PENDING_SKU_KEY); } catch (e) {}
+}
+var colorsSection = null;
+var colorsWrap = null;
+if (colorGroup && Array.isArray(colorGroup.variants) && colorGroup.variants.length > 1) {
+colorsSection = document.createElement('div');
+colorsSection.className = 'stilfy-colors-section';
+colorsWrap = document.createElement('div');
+colorsWrap.className = 'stilfy-colors-wrap';
+colorsSection.appendChild(colorsWrap);
+var colorsLabel = document.createElement('div');
+colorsLabel.className = 'stilfy-group-label';
+colorsLabel.textContent = 'Цвет';
+colorsSection.insertBefore(colorsLabel, colorsWrap);
+}
+var sizesWrap = document.createElement('div');
+sizesWrap.className = 'stilfy-sizes-wrap';
+sizesWrap.style.justifyContent = 'flex-start';
+function selectItemInPopup(it, groupMax, updateDomText, updateImages) {
+if (!it) return;
+currentBase = it.base;
+currentSize = it.size;
+var meta = colorMetaByBase.get(it.base);
+var colorName = meta ? meta.label : '';
+  box.setAttribute('data-stilfy-popup-sku', it.sku);
+try { box.__stilfySkuUid = box.getAttribute('data-product-uid') || ''; } catch (eSu) {}
+  if (colorName) box.setAttribute('data-stilfy-popup-color', colorName);
+  else box.removeAttribute('data-stilfy-popup-color');
+  /* Держим renderKey актуальным. Иначе MutationObserver от нашего же клика
+     решает, что открыт другой товар, и полностью пересобирает попап —
+     именно это и давало «прыжок» экрана. */
+  try {
+    var uidNow = box.getAttribute('data-product-uid') || '';
+    box.setAttribute('data-stilfy-rendered-uid', uidNow + '::' + String(it.base).toLowerCase() + '::' + window.location.pathname);
+  } catch (eRk) {}
+if (updateDomText) {
+if (skuEl) {
+skuEl.textContent = skuEl.textContent.indexOf('Артикул') !== -1 ? 'Артикул: ' + it.sku : it.sku;
+}
+var priceEl = box.querySelector('.js-product-price, .js-store-prod-price-val');
+if (priceEl && it.priceText) priceEl.textContent = it.priceText;
+}
+if (updateImages) {
+var titleEl = box.querySelector('.js-product-name, .js-store-prod-name, .t-store__prod-popup__title, .t-store__product-popup__title');
+if (titleEl && it.title) titleEl.textContent = it.title;
+updatePopupImages(box, it);
+if (!productsListCompleted) {
+fetchAllProductGalleries(function () {
+if (box.getAttribute('data-stilfy-popup-sku') === it.sku) {
+updatePopupImages(box, it);
+}
+});
+}
+}
+renderOrUpdateStockBar(box, it.qty, groupMax);
+var buyBtn = box.querySelector('a[href="#order"], .t-store__prod-popup__btn, .t-store__product-popup__btn');
+if (buyBtn) {
+if (it.inStock) buyBtn.classList.remove('t-btn_disabled', 'stilfy-btn-disabled');
+else buyBtn.classList.add('t-btn_disabled', 'stilfy-btn-disabled');
+}
+}
+function renderSizesForBase(targetBase, preferredSize, updateDomText, updateImages) {
+sizesWrap.innerHTML = '';
+var sizeLabel = document.createElement('div');
+sizeLabel.className = 'stilfy-group-label';
+sizeLabel.textContent = 'Размер';
+sizesWrap.appendChild(sizeLabel);
+var latestCache = loadCache();
+var baseItems = getItemsForBase(targetBase, latestCache);
+if (!baseItems.length) return;
+baseItems.forEach(function (g) { itemsBySku.set(g.sku.toLowerCase(), g); });
+var groupMax = getGroupMaxStock(baseItems);
+var chosenItem = baseItems.find(function (x) { return x.size === preferredSize; });
+if (!chosenItem) {
+chosenItem = baseItems.find(function (x) { return x.inStock; }) || baseItems.at(0);
+}
+baseItems.forEach(function (it) {
+var btn = document.createElement('button');
+btn.type = 'button';
+var isCur = it.sku.toLowerCase() === chosenItem.sku.toLowerCase();
+btn.className = 'stilfy-size-btn' + (isCur ? ' active' : '') + (!it.inStock ? ' out-of-stock' : '');
+btn.textContent = it.size;
+btn.addEventListener('click', function (e) {
+e.preventDefault();
+e.stopPropagation();
+stabilizeScroll(box, function () {
+sizesWrap.querySelectorAll('.stilfy-size-btn').forEach(function (b) { b.classList.remove('active'); });
+btn.classList.add('active');
+selectItemInPopup(it, groupMax, true, true);
+});
+});
+sizesWrap.appendChild(btn);
+});
+syncHeightField(box, targetBase);
+selectItemInPopup(chosenItem, groupMax, updateDomText, updateImages);
+}
+if (colorsSection && colorsWrap && colorGroup) {
+colorGroup.variants.forEach(function (variant) {
+var vBase = String(variant.base).toLowerCase().trim();
+var vItems = getItemsForBase(vBase, cache);
+if (!vItems.length) return;
+var cBtn = document.createElement('button');
+cBtn.type = 'button';
+var isCurColor = vBase === currentBase;
+var vInStock = vItems.some(function (it) { return it.inStock && (it.qty === null || it.qty === undefined || it.qty > 0); });
+cBtn.className = 'stilfy-color-btn' + (isCurColor ? ' active' : '') + (!vInStock ? ' out-of-stock' : '');
+cBtn.textContent = variant.label;
+cBtn.addEventListener('click', function (e) {
+e.preventDefault();
+e.stopPropagation();
+stabilizeScroll(box, function () {
+colorsWrap.querySelectorAll('.stilfy-color-btn').forEach(function (b) { b.classList.remove('active'); });
+cBtn.classList.add('active');
+renderSizesForBase(vBase, currentSize, true, true);
+});
+});
+colorsWrap.appendChild(cBtn);
+});
+if (colorsWrap.children.length > 1) {
+priceWrap.parentNode.insertBefore(colorsSection, priceWrap.nextSibling);
+priceWrap.parentNode.insertBefore(sizesWrap, colorsSection.nextSibling);
+} else {
+priceWrap.parentNode.insertBefore(sizesWrap, priceWrap.nextSibling);
+}
+} else {
+priceWrap.parentNode.insertBefore(sizesWrap, priceWrap.nextSibling);
+}
+fetchAllProductGalleries(function () {
+var curSku = box.getAttribute('data-stilfy-popup-sku');
+var curObj = curSku ? itemsBySku.get(curSku.toLowerCase()) : null;
+if (curObj) updatePopupImages(box, curObj);
+});
+renderSizesForBase(currentBase, currentSize, hasPendingMatch, true);
+try { restoreScrollLater(bindSnap); } catch (eRs) {}
+});
+}
+['pointerdown', 'touchstart'].forEach(function (evtName) {
+document.addEventListener(evtName, function (e) {
+var t = e.target;
+if (!t || !t.closest) return;
+if (t.closest('.t-store__card, a[href*="/tproduct/"], .t-store__prod-popup, .t-store__product-popup')) {
+document.documentElement.classList.add('stilfy-is-product-page');
+/* Тап по карточке — самый надёжный момент, чтобы запомнить позицию каталога:
+   дальше попап зафиксируется на весь экран и pageYOffset станет 0. */
+try { noteScrollPosition(true); } catch (eNote) {}
+}
+}, true);
+});
+document.addEventListener('click', function (e) {
+if (e.target.closest('.t-popup__close, .t-store__prod-popup__close, .t-store__product-popup__close, .t-store__prod-popup__back, .t-store__product-popup__back')) {
+cleanAllPopups();
+}
+}, true);
+document.addEventListener('click', function (e) {
+var card = e.target.closest('.t-store__card[data-stilfy-chosen-sku]');
+if (!card) return;
+if (e.target.closest('.stilfy-sizes-wrap')) return;
+var chosenSku = card.getAttribute('data-stilfy-chosen-sku');
+if (chosenSku) {
+try { sessionStorage.setItem(PENDING_SKU_KEY, chosenSku); } catch (err) {}
+}
+}, true);
+document.addEventListener('click', function (e) {
+var buyBtn = e.target.closest('a[href="#order"], .t-store__prod-popup__btn, .t-store__product-popup__btn');
+if (!buyBtn) return;
+var popupHost = buyBtn.closest('[data-stilfy-popup-sku]');
+if (!popupHost) return;
+var chosenSku = popupHost.getAttribute('data-stilfy-popup-sku');
+var chosenColor = popupHost.getAttribute('data-stilfy-popup-color') || '';
+var chosenItem = chosenSku ? itemsBySku.get(chosenSku.toLowerCase()) : null;
+if (!chosenItem || !chosenItem.inStock) return;
+var heightField = popupHost.querySelector('.stilfy-height-wrap');
+var heightInp = heightField ? heightField.querySelector('.stilfy-height-input') : null;
+if (heightInp && !isValidHeight(heightInp.value)) {
+e.preventDefault();
+e.stopImmediatePropagation();
+heightField.classList.add('is-error');
+try { heightInp.focus({ preventScroll: true }); } catch (eFocus) { heightInp.focus(); }
+return;
+}
+if (typeof window.tcart__addProduct === 'function') {
+e.preventDefault();
+e.stopImmediatePropagation();
+var skuKey = chosenItem.sku.toLowerCase();
+var bestImg = (galleryBySku.get(skuKey) && galleryBySku.get(skuKey).at(0)) || chosenItem.img;
+var productPayload = {
+name: chosenItem.title,
+price: chosenItem.priceNum,
+sku: chosenItem.sku,
+uid: chosenItem.uid,
+lid: chosenItem.lid,
+img: bestImg,
+url: chosenItem.url || window.location.href,
+quantity: 1
+};
+var optionsArr = [];
+if (chosenColor) optionsArr.push({ option: 'Цвет', variant: chosenColor });
+if (heightInp && heightInp.value) optionsArr.push({ option: 'Рост', variant: heightInp.value + ' см' });
+if (optionsArr.length) productPayload.options = optionsArr;
+window.tcart__addProduct(productPayload);
+}
+}, true);
+function popupTrulyOpen(pop) {
+if (!pop || !pop.classList.contains('t-popup_show')) return false;
+return pop.style.display !== 'none';
+}
+function syncProductPageClass() {
+var isProdUrl = window.location.pathname.indexOf('/tproduct/') !== -1;
+var fsShown = false;
+document.querySelectorAll('.t-popup').forEach(function (pop) {
+var hasProd = !!pop.querySelector('.t-store__prod-popup, .t-store__product-popup');
+/* Признак «открыт» берём только у Тильды (класс t-popup_show).
+   getComputedStyle/высота не годятся: наши же правила display:block !important
+   делали попап «вечно открытым» и он не закрывался при возврате назад. */
+var shown = hasProd && popupTrulyOpen(pop);
+if (shown) {
+if (!pop.classList.contains('stilfy-fs-popup')) { pop.scrollTop = 0; pop.scrollTo && pop.scrollTo(0, 0); }
+pop.classList.add('stilfy-fs-popup'); fsShown = true;
+} else if (pop.classList.contains('stilfy-fs-popup')) {
+pop.classList.remove('stilfy-fs-popup');
+}
+});
+var activePopup = fsShown || Array.from(document.querySelectorAll('.t-store__product-snippet')).some(isBoxVisible);
+if (isProdUrl || activePopup) {
+document.documentElement.classList.add('stilfy-is-product-page');
+} else {
+document.documentElement.classList.remove('stilfy-is-product-page');
+}
+document.documentElement.classList.toggle('stilfy-fs-open', fsShown);
+try {
+  if (lastFsShownState && !fsShown) { beginCloseCycle(); }
+  lastFsShownState = fsShown;
+} catch (eState) {}
+}
+function runAll() {
+patchTildaCatalogFunctions();
+syncProductPageClass();
+if (isRunning) return;
+isRunning = true;
+if (observer) observer.disconnect();
+try { hideOutOfStockLabel(); } catch (e) {}
+try {
+processCatalogGrids();
+bindPopupAndPage();
+} finally {
+isRunning = false;
+startObserver();
+}
+}
+function scheduleRun() {
+if (timer) clearTimeout(timer);
+timer = setTimeout(runAll, 200);
+}
+function fastSyncPopupClasses() {
+try {
+var pops = document.querySelectorAll('.t-popup');
+for (var i = 0; i < pops.length; i++) {
+var pop = pops[i];
+if (!pop.querySelector('.t-store__prod-popup, .t-store__product-popup')) continue;
+/* только реально открытый попап: иначе display:block !important покажет скрытую разметку */
+var shown = pop.classList.contains('t-popup_show') && pop.style.display !== 'none';
+if (!shown) continue;
+if (!pop.classList.contains('stilfy-fs-popup')) {
+document.documentElement.classList.add('stilfy-is-product-page');
+pop.classList.add('stilfy-fs-popup');
+pop.scrollTop = 0;
+}
+}
+} catch (e) {}
+}
+function startObserver() {
+var target = document.body || document.documentElement;
+if (!target) return;
+if (!observer) observer = new MutationObserver(function () {
+fastSyncPopupClasses();
+scheduleRun();
+});
+observer.observe(target, { childList: true, subtree: true });
+}
+function startSingleProductPolling() {
+if (window.location.pathname.indexOf('/tproduct/') === -1) return;
+var attempts = 0;
+var pollInterval = setInterval(function () {
+attempts++;
+runAll();
+var ready = document.querySelector('.t-store__product-snippet .stilfy-sizes-wrap, .t-store__prod-popup .stilfy-sizes-wrap, .t-store__product-popup .stilfy-sizes-wrap');
+if (ready || attempts > 25) clearInterval(pollInterval);
+}, 300);
+}
+document.addEventListener('tStoreRendered', scheduleRun, true);
+/* Tilda сама сообщает о закрытии/открытии попапа — используем это, чтобы вернуть
+   позицию каталога сразу, а не на следующем тике опроса классов. */
+(function () {
+  var b = document.body;
+  if (!b) return;
+  b.addEventListener('popupHidden', function () { try { beginCloseCycle(); } catch (eH) {} }, true);
+  b.addEventListener('popupShowed', function () { try { bumpScrollEpoch(); } catch (eS) {} }, true);
+})();
+document.addEventListener('tStoreSingleProductsLoaded', scheduleRun, true);
+window.addEventListener('popstate', function () {
+try { bumpScrollEpoch(); armCloseGuard(); } catch (eEpochPop) {}
+var stateHasProduct = !!(window.history.state && window.history.state.productData);
+document.querySelectorAll('.t-popup.stilfy-fs-popup').forEach(function (pop) {
+pop.classList.remove('stilfy-fs-popup');
+});
+document.documentElement.classList.remove('stilfy-fs-open');
+cleanAllPopups();
+syncProductPageClass();
+if (stateHasProduct) return;
+/* вернулись из попапа в каталог: глушим любые попытки открыть его снова */
+suppressReopenUntil = Date.now() + 900;
+setTimeout(function () {
+if (/\/tproduct\//.test(window.location.pathname)) return;
+document.querySelectorAll('.t-popup').forEach(function (pop) {
+if (!pop.querySelector('.t-store__prod-popup, .t-store__product-popup')) return;
+if (!pop.classList.contains('t-popup_show')) return;
+pop.classList.remove('t-popup_show', 'stilfy-fs-popup');
+pop.style.display = 'none';
+});
+document.body.classList.remove('t-body_popupshowed');
+syncProductPageClass();
+}, 380);
+});
+window.addEventListener('pageshow', function (e) {
+try { bumpScrollEpoch(); } catch (eEpochPage) {}
+if (!e.persisted) return;
+if (/\/tproduct\//.test(window.location.pathname)) return;
+document.querySelectorAll('.t-popup').forEach(function (pop) {
+pop.classList.remove('stilfy-fs-popup', 't-popup_show');
+if (pop.style.display === 'block') pop.style.display = 'none';
+});
+document.documentElement.classList.remove('stilfy-fs-open');
+syncProductPageClass();
+});
+setInterval(syncProductPageClass, 120);
+try { anchorY = readWinY(); } catch (eAnchor) {}
+if (document.readyState === 'loading') {
+document.addEventListener('DOMContentLoaded', function () {
+runAll();
+startSingleProductPolling();
+});
+} else {
+runAll();
+startSingleProductPolling();
+}
+})()
