@@ -1,0 +1,511 @@
+/* ============================================================
+   STILFY — БЕЛАЯ ТЕМА  v4
+   Версия: wt-2026-12-15d
+   Файл: stilfy-white-theme-v4.css
+
+   ПОЧЕМУ v4, А НЕ v3: jsDelivr держит содержимое @main в кэше,
+   а параметр ?v=N НЕ меняет закэшированный файл. Новое имя файла
+   обходит кэш полностью — поэтому меняем и имя, и ссылку.
+
+   ГЛАВНЫЙ ПРИНЦИП ЭТОГО ФАЙЛА:
+   Tilda заливает тёмные фоны правилами вида
+   #rec6474538801 .t-menu-base__maincontainer{background-color:#171717 !important}
+   Бороться с ними по специфичности ненадёжно (ID блока меняется,
+   если блок пересоздать). Поэтому вместо background-color задаём
+   ОПУСКНОЕ СВОЙСТВО background-image: непрозрачный градиент
+   рисуется поверх любого background-color и не конфликтует с ним
+   вообще. Так же для текста: -webkit-text-fill-color перекрывает
+   color, не вступая в войну специфичностей.
+
+   ПОДКЛЮЧЕНИЕ (HEAD):
+   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/stereodef-ozon/stilfy@main/stilfy-white-theme-v4.css">
+
+   ПРОВЕРКА, ЧТО ПРИМЕНИЛОСЬ: у активной категории каталога
+   («Все / ФУТБОЛКИ / ...») появится подчёркивание. Нет подчёркивания —
+   файл не загрузился, тема ни при чём.
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&display=swap');
+
+:root {
+  --ink:       #0a0a0a;
+  --ink-soft:  #6b6b68;
+  --chalk:     #ffffff;
+  --paper:     #f4f3ef;
+  --line:      #e3e1da;
+  --line-soft: #efeeea;
+  --font: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --r-sm: 4px;
+  --r-md: 10px;
+  --r-pill: 999px;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+}
+
+/* ---- 1. БАЗА ---------------------------------------------------------- */
+html { -webkit-tap-highlight-color: transparent; }
+
+body,
+.t-body {
+  background-color: var(--chalk) !important;
+  font-family: var(--font) !important;
+  color: var(--ink) !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+.r {
+  background-color: transparent !important;
+}
+
+a { color: var(--ink); }
+::selection { background: var(--ink); color: var(--chalk); }
+
+.t-title, .t-name, .t-uptitle, h1, h2, h3 {
+  font-family: var(--font) !important;
+  color: var(--ink) !important;
+  letter-spacing: -0.02em !important;
+  font-weight: 500 !important;
+}
+.t-descr, .t-text, p, li {
+  font-family: var(--font) !important;
+}
+
+/* ---- 2. ШАПКА ME100B (T1272) -----------------------------------------
+   Фон: градиент поверх их background-color. Работает без ID блока,
+   поэтому не сломается, если шапку пересоздадут. */
+.t-menu-base__maincontainer,
+.t-menu-base,
+.tmenu-mobile,
+.t-menusub__menu--fullscreen,
+.t1272 {
+  background-image: linear-gradient(#ffffff, #ffffff) !important;
+  background-color: #ffffff !important;
+  border-bottom: 1px solid var(--line-soft) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* затемнение под мобильным бургер-меню — оставляем, но светлее */
+.t-menu-base__overlay,
+.t-menu-base.t-menu-base__burgermenu__fullwidth {
+  background-color: rgba(10, 10, 10, .34) !important;
+}
+
+/* Текст меню: -webkit-text-fill-color перекрывает их color:#fff */
+.t-menu__link-item,
+.t-menu-base__textlogo,
+.t-menu-burger__text,
+.tmenu-mobile__burgerlogo a,
+.tmenu-mobile__burgerlogo__title,
+.t-menusub__link-item,
+.t-menusub__menu .t-menu__link-item {
+  -webkit-text-fill-color: var(--ink) !important;
+  color: var(--ink) !important;
+  font-family: var(--font) !important;
+  font-size: 11px !important;
+  letter-spacing: .1em !important;
+  text-transform: uppercase !important;
+}
+.t-menu__link-item { opacity: .74; }
+.t-menu__link-item:hover { opacity: 1; }
+
+/* логотип и монохромные иконки в шапке белые — инвертируем.
+   Если логотип исказится, загрузите тёмную версию и удалите блок. */
+.t-menu-base__imglogo,
+.t-menu-base__logo img,
+.t-menuwidgeticons__img_carticon,
+.t-menuwidgeticons__img_members {
+  filter: invert(1) !important;
+}
+
+/* счётчик корзины */
+.t-menuwidgeticons__icon-counter,
+.js-carticon-counter {
+  background-color: var(--ink) !important;
+  background-image: none !important;
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+  font-family: var(--font) !important;
+  font-size: 9px !important;
+  font-weight: 600 !important;
+}
+
+/* ---- 3. КНОПКИ -------------------------------------------------------
+   type_button / type_submit — залитые тёмные.
+   type_button2 — КОНТУРНАЯ: их цвет текста #000 корректен, ломалась
+   только заливка фона, которую ставило общее правило. Убираем её. */
+.t-btn, .t-btnflex, .t-submit {
+  font-family: var(--font) !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  letter-spacing: .1em !important;
+  text-transform: uppercase !important;
+  border-radius: var(--r-pill) !important;
+  padding: 14px 26px !important;
+  box-shadow: none !important;
+  transition: background-color .2s var(--ease), color .2s var(--ease),
+              border-color .2s var(--ease) !important;
+}
+
+/* primary — тёмная заливка */
+.t-btnflex_type_button,
+.t-btnflex_type_submit,
+.t706 .t-submit,
+.t-form .t-submit {
+  background-color: var(--ink) !important;
+  background-image: none !important;
+  border: 1px solid var(--ink) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+  color: var(--chalk) !important;
+}
+.t-btnflex_type_button:hover,
+.t-btnflex_type_submit:hover,
+.t706 .t-submit:hover {
+  background-color: transparent !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  color: var(--ink) !important;
+}
+
+/* secondary — прозрачная с контуром */
+.t-btnflex_type_button2,
+.t-store__card__btn,
+.t-store__card__btn_second {
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 1px solid var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  color: var(--ink) !important;
+}
+.t-btnflex_type_button2:hover,
+.t-store__card__btn:hover {
+  background-color: var(--ink) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+}
+
+/* подписи внутри кнопок — наследуют цвет кнопки */
+.t-btnflex__text,
+.t-store__card__btn-text,
+.js-store-prod-popup-buy-btn-txt,
+.js-store-load-more-btn-text {
+  -webkit-text-fill-color: inherit !important;
+  color: inherit !important;
+  font-family: var(--font) !important;
+  font-size: 11px !important;
+  letter-spacing: .1em !important;
+  text-transform: uppercase !important;
+  opacity: 1 !important;
+}
+
+/* логотипы соцсетей в шапке (ВК и т.п.) */
+.t-menuwidgeticons__img { opacity: .9; }
+
+/* ---- 4. КАТАЛОГ ST310N ------------------------------------------------ */
+.t-store__card,
+.t-catalog__card {
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+}
+
+/* фото: подложка и скругление */
+.t-store__card__imgwrapper,
+.t-store__card__bgimg,
+.t-catalog__card__imgwrapper {
+  background-color: var(--paper) !important;
+  border-radius: var(--r-md) !important;
+  overflow: hidden !important;
+}
+.t-store__card__bgimg,
+.t-store__card__img {
+  transition: transform .6s var(--ease) !important;
+}
+@media (hover: hover) {
+  .t-store__card:hover .t-store__card__bgimg,
+  .t-store__card:hover .t-store__card__img { transform: scale(1.035); }
+}
+
+/* плашки «ПРЕДЗАКАЗ» / «СО СКЛАДА OZON» на фото */
+.t-store__card__mark {
+  background-color: var(--chalk) !important;
+  background-image: none !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--r-pill) !important;
+  padding: 3px 9px !important;
+  top: 10px !important;
+  left: 10px !important;
+}
+.t-store__card__mark,
+.t-store__card__mark-text {
+  -webkit-text-fill-color: var(--ink) !important;
+  color: var(--ink) !important;
+  font-family: var(--font) !important;
+  font-size: 8.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: .08em !important;
+  text-transform: uppercase !important;
+  white-space: nowrap !important;
+}
+/* хотите плашки обратно чёрными — раскомментируйте три строки ниже
+.t-store__card__mark { background-color: var(--ink) !important; border-color: var(--ink) !important; }
+.t-store__card__mark, .t-store__card__mark-text { -webkit-text-fill-color: var(--chalk) !important; }
+*/
+
+/* название и цена */
+.t-store__card .t-typography__title,
+.t-store__card__title,
+.t-catalog__card__title {
+  font-family: var(--font) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  color: var(--ink) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.01em !important;
+}
+
+/* цена: убираем наползание новой и зачёркнутой */
+.t-store__card__price {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: baseline !important;
+  gap: 2px 8px !important;
+  font-family: var(--font) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  color: var(--ink) !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  line-height: 1.5 !important;
+  white-space: normal !important;
+}
+.t-store__card__price_old,
+.t-store__card__price-value_old {
+  font-size: 11px !important;
+  -webkit-text-fill-color: #b0aea7 !important;
+  color: #b0aea7 !important;
+  text-decoration: line-through !important;
+  text-decoration-thickness: 1px !important;
+}
+
+/* переключатель категорий: ВСЕ / ФУТБОЛКИ / ... (маркер версии v4) */
+.t-store__parts-switch-btn {
+  font-family: var(--font) !important;
+  font-size: 11px !important;
+  letter-spacing: .1em !important;
+  text-transform: uppercase !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  color: var(--ink) !important;
+  opacity: .58;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  background-image: none !important;
+}
+.t-store__parts-switch-btn_active {
+  opacity: 1;
+  text-decoration: underline !important;
+  text-decoration-thickness: 1px !important;
+  text-underline-offset: 4px !important;
+}
+
+/* размеры S M L на карточке */
+.stilfy-size-btn,
+.stilfy-color-btn {
+  background-color: var(--chalk) !important;
+  background-image: none !important;
+  border: 1px solid var(--line) !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  border-radius: var(--r-sm) !important;
+  font-family: var(--font) !important;
+}
+.stilfy-size-btn.active,
+.stilfy-color-btn.active {
+  background-color: var(--ink) !important;
+  border-color: var(--ink) !important;
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+}
+.stilfy-size-btn.out-of-stock,
+.stilfy-color-btn.out-of-stock {
+  background-color: var(--paper) !important;
+  border-color: var(--line) !important;
+  -webkit-text-fill-color: #b0aea7 !important;
+}
+
+/* остатки: полоса и подпись «0 / 40» */
+.stilfy-stock-pill,
+.stilfy-stock-label,
+.stilfy-stock-text {
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+  font-family: var(--font) !important;
+}
+.stilfy-stock-track { background-color: var(--paper) !important; }
+
+/* овальные подписи «ЦВЕТ» / «РАЗМЕР» */
+.stilfy-group-label {
+  background-color: var(--paper) !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  border-radius: var(--r-pill) !important;
+}
+
+/* ---- 5. ПОДВАЛ T981 (был #111111) ------------------------------------ */
+.t981,
+.t981__wrapper,
+.t981__col,
+.t886__wrapper {
+  background-color: var(--chalk) !important;
+  background-image: linear-gradient(#ffffff, #ffffff) !important;
+}
+.t981 { border-top: 1px solid var(--line-soft) !important; }
+
+.t981__menu-link,
+.t981__menu-item,
+.t981__secondary-menu,
+.t981__secondary-menu a,
+.t981__secondary-menu li,
+.t886__text,
+.t886__title {
+  font-family: var(--font) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  color: var(--ink) !important;
+  text-transform: none !important;
+}
+.t981__secondary-menu { opacity: .58; font-size: 11px !important; line-height: 1.7 !important; }
+.t981__secondary-menu a { text-decoration: underline !important; text-underline-offset: 2px; }
+.t981__logo { filter: invert(1) !important; }
+
+/* ---- 6. КОРЗИНА T706 ------------------------------------------------- */
+.t706 .t706__cartwin,
+.t706 .t706__cartpage,
+.t706 .t706__sidebar-content {
+  background-color: var(--chalk) !important;
+  background-image: none !important;
+  color: var(--ink) !important;
+  border-radius: 0 !important;
+}
+.t706 .t706__sidebar { background-color: rgba(10, 10, 10, .38) !important; }
+.t706 .t706__cartwin-heading,
+.t706 .t706__cartwin-top,
+.t706 .t706__sidebar-header {
+  border-bottom: 1px solid var(--line) !important;
+}
+.t706 .t706__product,
+.t706 .t706__cartwin-products { border-color: var(--line) !important; }
+.t706 .t706__product-title,
+.t706 .t706__product-quantity,
+.t706 .t706__product-price,
+.t706 .t706__cartwin-sum,
+.t706 .t706__sidebar-totalamount {
+  font-family: var(--font) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  color: var(--ink) !important;
+}
+.t706 .t706__product-title { font-size: 13px !important; font-weight: 500 !important; }
+.t706 .t706__product-quantity,
+.t706 .t706__product-price { font-size: 12px !important; opacity: .68; }
+.t706 .t706__cartwin-close,
+.t706 .t706__sidebar-close { color: var(--ink) !important; -webkit-text-fill-color: var(--ink) !important; }
+.t706 input,
+.t706 textarea,
+.t706 select {
+  font-family: var(--font) !important;
+  background-color: var(--paper) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--r-sm) !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+}
+.t706 .t706__cartwin-bottom .t-submit,
+.t706 .t706__sidebar-bottom .t-submit { width: 100% !important; }
+
+/* плашка «нельзя смешивать группы» */
+.stilfy-cart-group-notice {
+  background-color: var(--ink) !important;
+  background-image: none !important;
+  color: var(--chalk) !important;
+  border-radius: var(--r-md) !important;
+}
+.stilfy-cart-group-notice__text {
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+  font-weight: 500 !important;
+}
+.stilfy-cart-group-notice__hint {
+  color: rgba(255, 255, 255, .66) !important;
+  -webkit-text-fill-color: rgba(255, 255, 255, .66) !important;
+}
+.stilfy-cart-group-notice__btn {
+  border: 1px solid rgba(255, 255, 255, .36) !important;
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+  border-radius: var(--r-pill) !important;
+  background-color: transparent !important;
+}
+.stilfy-cart-group-notice__btn:hover {
+  background-color: var(--chalk) !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+}
+
+/* ---- 7. БЕГУЩАЯ СТРОКА ----------------------------------------------- */
+.stilfy-ticker {
+  overflow: hidden;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background-color: var(--chalk);
+  padding: 10px 0;
+}
+.stilfy-ticker__track {
+  display: flex;
+  width: max-content;
+  animation: stilfy-marquee 38s linear infinite;
+}
+.stilfy-ticker__item {
+  padding: 0 26px;
+  font-family: var(--font);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--ink);
+  white-space: nowrap;
+  opacity: .72;
+}
+@keyframes stilfy-marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stilfy-ticker__track { animation: none; }
+}
+
+/* ---- 8. МОБИЛЬНЫЕ ---------------------------------------------------- */
+@media (max-width: 960px) {
+  .tmenu-mobile,
+  .tmenu-mobile__container,
+  .tmenu-mobile__burgerlogo {
+    background-image: linear-gradient(#ffffff, #ffffff) !important;
+    background-color: #ffffff !important;
+  }
+  .tmenu-mobile__burgerlogo a,
+  .tmenu-mobile__burgerlogo__title {
+    -webkit-text-fill-color: var(--ink) !important;
+    color: var(--ink) !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .t-store__card__title { font-size: 11.5px !important; }
+  .t-store__card__mark { top: 8px !important; left: 8px !important; font-size: 8px !important; }
+  .t-btn, .t-btnflex, .t-submit { padding: 12px 20px !important; }
+}
+
+/* ---- 9. ТЕХНИЧЕСКОЕ -------------------------------------------------- */
+/* печать: убираем тёмные заливки, чтобы не тратить тонер */
+@media print {
+  .t-menu-base__maincontainer,
+  .t-store__card,
+  .t706 { background-image: none !important; }
+}
