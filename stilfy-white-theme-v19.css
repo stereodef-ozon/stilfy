@@ -1,0 +1,2513 @@
+/* ============================================================
+   STILFY — БЕЛАЯ ТЕМА  v19
+   Версия: wt-2026-12-16h
+   Файл: stilfy-white-theme-v19.css
+
+   ЧТО ИСПРАВЛЕНО В v19 (кнопки размера дёргаются, разная ширина блоков):
+
+   1) ДЁРГАНЬЕ КНОПОК РАЗМЕРА. Причина в правилах stilfy-v47.js:
+        .stilfy-size-btn { transition: all 0.15s ease }
+        .stilfy-size-btn.active { font-weight: 500 !important }
+      Анимация "all" плавно меняет ЖИРНОСТЬ шрифта при выборе размера,
+      а следом пересчитывается ширина надписи и, из-за min-width: 38px
+      и padding: 0 10px, ширина самой кнопки. Ноys: ряд кнопок заметно
+      прыгает. Плюс в моих прошлых правилах высота 38px конфликтовала
+      с 32px из v47 — тоже через transition: all, то есть анимацией.
+      Здесь: transition только на цвета, жирность задана одинаковой для
+      обычной и активной кнопки, высота и ширина зафиксированы.
+
+   2) РАЗНАЯ ШИРИНА. Размеры, полоска остатка и «Оформить» жили с разными
+      отступами и ширинами: у размеров паддинг 12px, у полоски margin 0,
+      у кнопки ширина calc(100% - 24px). Теперь у всех трёх один и тот же
+      расчёт: width = 100% минус 16px, боковые отступы по 8px. Края
+      совпадают по вертикали.
+
+   3) ВЫЕЗЖАЮЩИЙ ФОН ПОЛОСКИ. У дорожки было border-radius 999px и
+      внутренняя плашка #222 внутри чёрной заливки — она выступала
+      капсулой на конце. Скругления убраны, плашка стала прозрачной,
+      дорожка не может выйти за пределы контейнера.
+
+   ЧТО ИСПРАВЛЕНО В v18 (карточки дублируются):
+   Скрипт stilfy-v47.js объединяет варианты одного товара в одну карточку:
+   размеры S/M/L переносятся в первую карточку, а остальные он ПРЯЧЕТ,
+   вешая на них класс .stilfy-card-hidden — в нём стоит display: none.
+   А я в разделе 18.2 задал карточке display: flex !important. Мой
+   !important перебивал скрытие, и спрятанные варианты снова становились
+   видимыми — на экране появлялись копии товара, одна с размерами,
+   остальные без.
+   Теперь класс .stilfy-card-hidden защищён отдельным правилом в конце
+   файла: он перебивает любые display, включая мой собственный.
+
+   ЧТО ИСПРАВЛЕНО В v17 (в кнопке отрисовался CSS-код текстом):
+   В v16 я написал сброс для ВСЕХ детей кнопки:
+     html body .t-store__card__btn > * { display: inline !important; ... }
+   Символ * цепляет любой дочерний элемент — включая служебный тег
+   <style>, который Tilda вставляет внутрь разметки карточки. У тега
+   <style> штатный display равен none, поэтому его содержимое не видно.
+   Мой display: inline !important сделал его видимым — и стили IS
+   отрисовались как текст внутри кнопки («...border-width-left:0px;
+   border-style:none !important...»).
+   Теперь сброс применяется только к элементам с текстом, а теги
+   style, script и link принудительно скрыты.
+
+   ЧТО ИСПРАВЛЕНО В v16 (чёрный фон поверх кнопки «Оформить»):
+   В секции 18.3 правило перечисляло в одном селекторе и саму кнопку,
+   и ВЛОЖЕННЫЙ в неё элемент с текстом:
+     html body .t-store__card__btn,
+     html body .t-store__card__btn .t-store__card__btn-text { фон, рамка, высота 42px }
+   Внутри кнопки действительно лежит отдельный элемент с подписью.
+   Он получал такую же чёрную заливку, рамку и высоту — то есть внутри
+   кнопки рисовалась вторая коробка точно по её размеру.
+   На наведении внешняя коробка становилась серой #3a3a3a, а внутренняя
+   оставалась чёрной — отсюда «чёрный поверх, а за ним серый».
+   Кроме того двойная высота 42 + 42 = 84px раздвигала карточку, из-за
+   чего вся сетка выглядела съехавшей.
+   Теперь обязанности разделены: коробка — только у самой кнопки,
+   подпись внутри прозрачная, без рамки и без фиксированной высоты.
+
+   ЧТО ИСПРАВЛЕНО В v15 (фото пропали):
+   В v14 я обнулил внутренний отступ у блока фото — padding: 0. А Tilda
+   задаёт высоту фото именно этим отступом: у .t-store__card__imgwrapper
+   стоит padding-top в процентах (пропорционально ширине), а сама
+   картинка позиционируется внутри абсолютно. Обнулив отступ, я обнулил
+   высоту — картинка получила нулевой контейнер и исчезла.
+   Теперь блок фото не трогается по геометрии вообще: только снята рамка
+   и скругления. Ширина, высота, отступы и позиционирование остаются
+   родными, тильдовскими.
+
+   ЧТО ИСПРАВЛЕНО В v14:
+   1) Двойная рамка. Секция 17.3 ставила рамку на фото двумя селекторами,
+      второй из которых был «html body .t-store__card .t-store__card__imgwrapper»
+      — два класса. Мой сброс в 18.2 бил по одному классу и проигрывал ему
+      по специфичности. Рамка на фото оставалась, и получалась вторая линия
+      внутри карточки. Теперь сброс идёт тем же селектором с двумя классами
+      и стоит ниже — выигрывает.
+   2) Фото не по рамке. У карточки был внутренний отступ 10px, из-за чего
+      фото не доходило до края. Теперь у карточки отступа нет: фото вплотную
+      к рамке, а отступы получила только текстовая часть под ним.
+   3) Удалена секция 11. Она задавала карточкам width:25% и display:grid
+      прямо в CSS — это дублировало работу скрипта stilfy-grid.js и мешало
+      группировке карточек из stilfy-v47.js.
+   4) У названий разделов (категорий) появились рамки.
+   5) Фото больше не масштабируется, рамка не двоится, размеры и остаток
+      стоят внутри общей рамки.
+
+   ЧТО ИСПРАВЛЕНО В v13:
+   1) Убран зум фотографии при наведении. Он жил в базовой теме правилом
+      .t-store__card:hover .t-store__card__img { transform: scale(1.035) }
+      и выглядел как «фото прыгает» под курсором.
+   2) Рамка теперь одна и вокруг ВСЕГО блока карточки: фото + название +
+      цена + размеры + остаток + кнопка «Оформить». Раньше рамка была
+      только на фото, а элементы ниже оставались вне её — отсюда обрывки
+      вертикальных линий у ряда размеров.
+   3) Кнопки снова чёрные по умолчанию, как было до моих правок.
+      В v12 я сделал их прозрачными с чёрной заливкой на hover — то есть
+      перевернул состояние. Теперь наоборот: чёрная заливка и белый текст
+      в покое, чуть светлее на наведении. Никаких «белая → чёрная».
+      Это касается карточки, страницы товара, корзины и общих кнопок.
+
+   ВАЖНО: раскладку каталога теперь задаёт НЕ этот файл, а
+   stilfy-grid.js — маленький скрипт-компаньон. Подключайте его
+   сразу после темы:
+     <link rel="stylesheet" href=".../stilfy-white-theme-v12.css">
+     <script src=".../stilfy-grid.js"></script>
+
+   ПОЧЕМУ ТАК. Магазин Tilda проставляет карточкам ширину инлайновым
+   стилем сразу после отрисовки и пересчитывает её при каждом изменении
+   корзины, фильтра или размера окна. CSS проигрывает инлайну, если у
+   него нет !important, а если ставить !important на два уровня
+   вложенности — проценты перемножаются и карточки схлопываются
+   (это и случилось в v9: 25% от 25% = 6% ширины).
+   Скрипт решает задачу иначе: он ждёт отрисовку и снимает инлайновые
+   ширины напрямую, ставя свою сетку. Конфликта нет по определению.
+
+   Что нового в v11 (по референсу kultcommunity.ru/catalog):
+   1) Карточки крупнее: контейнер на всю ширину, боковые отступы сжаты,
+      зазоры между карточками 20px, как у kult.
+   2) У карточек появилась обводка 1px чёрным и внутренний отступ —
+      прямоугольная «рамка», как на референсе.
+   3) Шапка: вместо чёрной заливки — белый фон и чёрные разделительные
+      линии. Пункты меню отделены друг от друга вертикальными линиями,
+      снизу шапки сплошная чёрная линия.
+   4) Категории — текст с чёрными вертикальными разделителями вместо
+      рамок-кнопок.
+   5) Цена перестала наезжать: цена и старая цена идут в одну строку
+      через отступ, без абсолютного позиционирования.
+   6) Размеры S/M/L растянуты поровну на всю ширину карточки,
+      «Оформить» получила обводку.
+
+   ЧТО БЫЛО СЛОМАНО В v9 И ПОЧЕМУ БОЛЬШЕ НЕ ПОВТОРИТСЯ:
+   в v9 ширина 25% была задана И обёртке, И самой карточке внутри неё.
+   Проценты перемножились: 25% от 25% = 6,25% ширины экрана — карточки
+   сжались в узкую колонку, текст полез в 4 строки, кнопки обрезались
+   в «ОФ...».
+   В v10 процент задаётся ТОЛЬКО прямому ребёнку контейнера, то есть
+   одному уровню вложенности. Всё, что глубже, принудительно
+   растягивается на 100%. Плюс убран font-size:0 — он тоже участвовал
+   в ломке текста.
+
+   ЧТО ИСПРАВЛЕНО В v9 (по скриншотам каталога и страницы товара):
+   1) Пять карточек в ряд вместо четырёх. Правило висело на прямых детях
+      .js-store-grid-cont, а Tilda заворачивает карточку в дополнительную
+      обёртку и вешает на неё инлайновую ширину. Теперь ширина задана
+      через универсальный потомок и продублирована на самой карточке.
+   2) Плашки оставались справа: у Tilda позиционирование идёт через right
+      в правиле с ID блока. Добавлена перебивка по ID плюс left/right
+      одновременно, чтобы плашка встала влево.
+   3) Старая цена наезжала на новую. В карточке Tilda держит цену и
+      зачёркнутую в одном блоке строкой — переведено на inline-block
+      с отступом и без абсолютного позиционирования.
+   4) Скрыт служебный артикул на странице товара (t-shirt_star_S).
+   5) Скрыты подписи Previous / Next от встроенной листалки фото.
+   6) «ОФОРМИТЬ» в карточке получила видимую рамку.
+   7) Подписи ЦВЕТ / РАЗМЕР на странице товара — теперь строка текста,
+      а не серая полоса на всю ширину.
+
+   ЧТО БЫЛО СЛОМАНО В v7 И ПОЧЕМУ БОЛЬШЕ НЕ ПОВТОРИТСЯ:
+   v7 подменял раскладку каталога на display:grid. Магазин Tilda перерисовывает
+   сетку своим JS уже после загрузки CSS и добавляет карточкам инлайновые
+   стили — в результате грид остался, а ширины карточек пришли из JS, и они
+   схлопнулись в узкую колонку по центру.
+   В v8 раскладка НЕ подменяется: остаётся родная Tilda-раскладка, а мы лишь
+   задаём каждой колонке ширину 25%. Это работает и на флексе, и на флоате,
+   и переживает перерисовку.
+
+   ПОЧЕМУ v4, А НЕ v3: jsDelivr держит содержимое @main в кэше,
+   а параметр ?v=N НЕ меняет закэшированный файл. Новое имя файла
+   обходит кэш полностью — поэтому меняем и имя, и ссылку.
+
+   ГЛАВНЫЙ ПРИНЦИП ЭТОГО ФАЙЛА:
+   Tilda заливает тёмные фоны правилами вида
+   #rec6474538801 .t-menu-base__maincontainer{background-color:#171717 !important}
+   Бороться с ними по специфичности ненадёжно (ID блока меняется,
+   если блок пересоздать). Поэтому вместо background-color задаём
+   ОПУСКНОЕ СВОЙСТВО background-image: непрозрачный градиент
+   рисуется поверх любого background-color и не конфликтует с ним
+   вообще. Так же для текста: -webkit-text-fill-color перекрывает
+   color, не вступая в войну специфичностей.
+
+   ПОДКЛЮЧЕНИЕ (HEAD):
+   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/stereodef-ozon/stilfy@main/stilfy-white-theme-v4.css">
+
+   ПРОВЕРКА, ЧТО ПРИМЕНИЛОСЬ: у активной категории каталога
+   («Все / ФУТБОЛКИ / ...») появится подчёркивание. Нет подчёркивания —
+   файл не загрузился, тема ни при чём.
+
+   ЧТО ИСПРАВЛЕНО В v5 (по скриншоту):
+   1) Плашки на фото были чёрными с невидимым текстом: Tilda заливает их
+      ВШИТЫМ <style> в теле страницы, а он идёт ПОСЛЕ ссылки на тему.
+      Плашка задумана чёрной — вернули ей белый текст и не трогаем фон.
+   2) Цена: flex ломал строку («2 300 ₽  /  1 шт» вразнобой). Вернули
+      блок: цена сверху, зачёркнутая — строкой ниже, по левому краю.
+   3) Все правила, которым мешает вшитый стиль, получили префикс
+      html body — это плюс два тега к специфичности, вшитый стиль
+      с одиночным классом их уже не перебьёт.
+   4) Иконки шапки вынесены в переменные --logo-filter / --widget-icon-filter:
+      если иконка корзины смотрится странно, меняется одна строка.
+   5) Снят синий прямоугольник фокуса с карточки (был виден на первой).
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&display=swap');
+
+:root {
+  --ink:       #0a0a0a;
+  --ink-soft:  #6b6b68;
+  --chalk:     #ffffff;
+  --paper:     #f4f3ef;
+  --line:      #e3e1da;
+  --line-soft: #efeeea;
+  --font: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --r-sm: 0;
+  --r-md: 0;
+  --r-pill: 0;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+}
+
+/* ---- 1. БАЗА ---------------------------------------------------------- */
+html { -webkit-tap-highlight-color: transparent; }
+
+body,
+.t-body {
+  background-color: var(--chalk) !important;
+  font-family: var(--font) !important;
+  color: var(--ink) !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+.r {
+  background-color: transparent !important;
+}
+
+a { color: var(--ink); }
+::selection { background: var(--ink); color: var(--chalk); }
+
+.t-title, .t-name, .t-uptitle, h1, h2, h3 {
+  font-family: var(--font) !important;
+  color: var(--ink) !important;
+  letter-spacing: -0.02em !important;
+  font-weight: 500 !important;
+}
+.t-descr, .t-text, p, li {
+  font-family: var(--font) !important;
+}
+
+/* ---- 2. ШАПКА ME100B (T1272) -----------------------------------------
+   Фон: градиент поверх их background-color. Работает без ID блока,
+   поэтому не сломается, если шапку пересоздадут. */
+.t-menu-base__maincontainer,
+.t-menu-base,
+.tmenu-mobile,
+.t-menusub__menu--fullscreen,
+.t1272 {
+  background-image: linear-gradient(#ffffff, #ffffff) !important;
+  background-color: #ffffff !important;
+  border-bottom: 1px solid var(--line-soft) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* затемнение под мобильным бургер-меню — оставляем, но светлее */
+.t-menu-base__overlay,
+.t-menu-base.t-menu-base__burgermenu__fullwidth {
+  background-color: rgba(10, 10, 10, .34) !important;
+}
+
+/* Текст меню: -webkit-text-fill-color перекрывает их color:#fff */
+.t-menu__link-item,
+.t-menu-base__textlogo,
+.t-menu-burger__text,
+.tmenu-mobile__burgerlogo a,
+.tmenu-mobile__burgerlogo__title,
+.t-menusub__link-item,
+.t-menusub__menu .t-menu__link-item {
+  -webkit-text-fill-color: var(--ink) !important;
+  color: var(--ink) !important;
+  font-family: var(--font) !important;
+  font-size: 11px !important;
+  letter-spacing: .1em !important;
+  text-transform: uppercase !important;
+}
+.t-menu__link-item { opacity: .74; }
+.t-menu__link-item:hover { opacity: 1; }
+
+/* Логотип и монохромные иконки в шапке белые — инвертируем.
+   Вынесено в переменные: если что-то смотрится не так, правится одна строка.
+     --logo-filter: invert(1)        белый лого → чёрный
+     --widget-icon-filter: invert(1) белые иконки корзины/аккаунта → чёрные
+   Если иконка изначально цветная и инверсия даёт грязь — поставьте
+   brightness(0) (чистый чёрный силуэт) или none (оставить как есть). */
+:root {
+  --logo-filter: invert(1);
+  --widget-icon-filter: invert(1);
+}
+.t-menu-base__imglogo,
+.t-menu-base__logo img,
+.t981__logo {
+  filter: var(--logo-filter) !important;
+}
+.t-menuwidgeticons__img_carticon,
+.t-menuwidgeticons__img_members {
+  filter: var(--widget-icon-filter) !important;
+}
+/* счётчик корзины не должен попадать под фильтр родителя —
+   иначе красный кружок станет чёрным */
+.t-menuwidgeticons__icon-counter,
+.js-carticon-counter,
+.t-menuwidgeticons__img .js-carticon-counter {
+  filter: none !important;
+}
+
+/* счётчик корзины */
+.t-menuwidgeticons__icon-counter,
+.js-carticon-counter {
+  background-color: var(--ink) !important;
+  background-image: none !important;
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+  font-family: var(--font) !important;
+  font-size: 9px !important;
+  font-weight: 600 !important;
+}
+
+/* ---- 3. КНОПКИ -------------------------------------------------------
+   type_button / type_submit — залитые тёмные.
+   type_button2 — КОНТУРНАЯ: их цвет текста #000 корректен, ломалась
+   только заливка фона, которую ставило общее правило. Убираем её. */
+.t-btn, .t-btnflex, .t-submit {
+  font-family: var(--font) !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  letter-spacing: .1em !important;
+  text-transform: uppercase !important;
+  border-radius: var(--r-pill) !important;
+  padding: 14px 26px !important;
+  box-shadow: none !important;
+  transition: background-color .2s var(--ease), color .2s var(--ease),
+              border-color .2s var(--ease) !important;
+}
+
+/* primary — тёмная заливка */
+.t-btnflex_type_button,
+.t-btnflex_type_submit,
+.t706 .t-submit,
+.t-form .t-submit {
+  background-color: var(--ink) !important;
+  background-image: none !important;
+  border: 1px solid var(--ink) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+  color: var(--chalk) !important;
+}
+.t-btnflex_type_button:hover,
+.t-btnflex_type_submit:hover,
+.t706 .t-submit:hover {
+  background-color: transparent !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  color: var(--ink) !important;
+}
+
+/* secondary — прозрачная с контуром */
+.t-btnflex_type_button2,
+.t-store__card__btn,
+.t-store__card__btn_second {
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 1px solid var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  color: var(--ink) !important;
+}
+.t-btnflex_type_button2:hover,
+.t-store__card__btn:hover {
+  background-color: var(--ink) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+}
+
+/* подписи внутри кнопок — наследуют цвет кнопки */
+.t-btnflex__text,
+.t-store__card__btn-text,
+.js-store-prod-popup-buy-btn-txt,
+.js-store-load-more-btn-text {
+  -webkit-text-fill-color: inherit !important;
+  color: inherit !important;
+  font-family: var(--font) !important;
+  font-size: 11px !important;
+  letter-spacing: .1em !important;
+  text-transform: uppercase !important;
+  opacity: 1 !important;
+}
+
+/* логотипы соцсетей в шапке (ВК и т.п.) */
+.t-menuwidgeticons__img { opacity: .9; }
+
+/* ---- 4. КАТАЛОГ ST310N ------------------------------------------------ */
+.t-store__card,
+.t-catalog__card {
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+}
+
+/* фото: подложка и скругление */
+.t-store__card__imgwrapper,
+.t-store__card__bgimg,
+.t-catalog__card__imgwrapper {
+  background-color: var(--paper) !important;
+  border-radius: var(--r-md) !important;
+  overflow: hidden !important;
+}
+.t-store__card__bgimg,
+.t-store__card__img {
+  transition: transform .6s var(--ease) !important;
+}
+@media (hover: hover) {
+  .t-store__card:hover .t-store__card__bgimg,
+  .t-store__card:hover .t-store__card__img { transform: scale(1.035); }
+}
+
+/* ---- Плашки «ПРЕДЗАКАЗ» / «СО СКЛАДА OZON» на фото ----------------
+   Вшитый <style> блока каталога задаёт им чёрную заливку с !important:
+     .t-store__card__mark{background-color:#000 !important; color:#fff !important}
+   Он подключён в теле страницы, то есть ПОСЛЕ этого файла, поэтому при
+   равной специфичности выигрывает он. Плашка чёрная по задумке — не
+   спорим с фоном, а возвращаем белый текст: v4 красил его в тёмный,
+   из-за чего надпись пропадала. */
+html body .t-store__card__mark,
+html body .t-store__prod-popup__mark,
+html body .t-store__card__mark-text,
+html body .t-store__prod-popup__mark-text {
+  -webkit-text-fill-color: #ffffff !important;
+  color: #ffffff !important;
+  font-family: var(--font) !important;
+  font-weight: 600 !important;
+  letter-spacing: .08em !important;
+  text-transform: uppercase !important;
+  white-space: nowrap !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+/* Хотите плашку БЕЛОЙ с чёрным текстом — закомментируйте блок выше
+   и раскомментируйте этот:
+html body .t-store__card__mark { background-image: linear-gradient(#fff,#fff) !important; border: 1px solid var(--line) !important; }
+html body .t-store__card__mark, html body .t-store__card__mark-text { -webkit-text-fill-color: #0a0a0a !important; color: #0a0a0a !important; }
+*/
+
+/* название и цена */
+.t-store__card .t-typography__title,
+.t-store__card__title,
+.t-catalog__card__title {
+  font-family: var(--font) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  color: var(--ink) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.01em !important;
+}
+
+/* ---- Цена ----------------------------------------------------------
+   v4 ставил display:flex — из-за этого «2 300 ₽», «/» и «1 шт» разъезжались
+   по разным флекс-элементам. Блок надёжнее: цена строкой, старая цена
+   отдельной строкой ниже, обе по левому краю. */
+html body .t-store__card__price,
+html body .t-store__prod-popup__price {
+  display: block !important;
+  text-align: left !important;
+  white-space: normal !important;
+  font-family: var(--font) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  color: var(--ink) !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  line-height: 1.45 !important;
+}
+html body .t-store__card__price_old,
+html body .t-store__prod-popup__price_old,
+html body .t-store__card__price-value_old {
+  display: block !important;
+  margin: 2px 0 0 !important;
+  font-family: var(--font) !important;
+  font-size: 11px !important;
+  font-weight: 400 !important;
+  -webkit-text-fill-color: #b0aea7 !important;
+  color: #b0aea7 !important;
+  text-decoration: line-through !important;
+  text-decoration-thickness: 1px !important;
+  white-space: nowrap !important;
+}
+
+/* фокус: убираем синий прямоугольник вокруг карточки,
+   клавиатурному фокусу оставляем аккуратное кольцо */
+html body .t-store__card:focus,
+html body .t-store__card a:focus,
+html body .t-store__card__link:focus {
+  outline: none !important;
+  box-shadow: none !important;
+}
+html body .t-store__card:focus-visible,
+html body .t-store__card a:focus-visible {
+  outline: 2px solid var(--ink) !important;
+  outline-offset: 2px !important;
+}
+
+/* переключатель категорий: ВСЕ / ФУТБОЛКИ / ... (маркер версии v4) */
+.t-store__parts-switch-btn {
+  font-family: var(--font) !important;
+  font-size: 11px !important;
+  letter-spacing: .1em !important;
+  text-transform: uppercase !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  color: var(--ink) !important;
+  opacity: .58;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  background-image: none !important;
+}
+.t-store__parts-switch-btn_active {
+  opacity: 1;
+  text-decoration: underline !important;
+  text-decoration-thickness: 1px !important;
+  text-underline-offset: 4px !important;
+}
+
+/* размеры S M L на карточке */
+.stilfy-size-btn,
+.stilfy-color-btn {
+  background-color: var(--chalk) !important;
+  background-image: none !important;
+  border: 1px solid var(--line) !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  border-radius: var(--r-sm) !important;
+  font-family: var(--font) !important;
+}
+.stilfy-size-btn.active,
+.stilfy-color-btn.active {
+  background-color: var(--ink) !important;
+  border-color: var(--ink) !important;
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+}
+.stilfy-size-btn.out-of-stock,
+.stilfy-color-btn.out-of-stock {
+  background-color: var(--paper) !important;
+  border-color: var(--line) !important;
+  -webkit-text-fill-color: #b0aea7 !important;
+}
+
+/* остатки: полоса и подпись «0 / 40» */
+.stilfy-stock-pill,
+.stilfy-stock-label,
+.stilfy-stock-text {
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+  font-family: var(--font) !important;
+}
+.stilfy-stock-track { background-color: var(--paper) !important; }
+
+/* овальные подписи «ЦВЕТ» / «РАЗМЕР» */
+.stilfy-group-label {
+  background-color: var(--paper) !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  border-radius: var(--r-pill) !important;
+}
+
+/* ---- 5. ПОДВАЛ T981 (был #111111) ------------------------------------ */
+.t981,
+.t981__wrapper,
+.t981__col,
+.t886__wrapper {
+  background-color: var(--chalk) !important;
+  background-image: linear-gradient(#ffffff, #ffffff) !important;
+}
+.t981 { border-top: 1px solid var(--line-soft) !important; }
+
+.t981__menu-link,
+.t981__menu-item,
+.t981__secondary-menu,
+.t981__secondary-menu a,
+.t981__secondary-menu li,
+.t886__text,
+.t886__title {
+  font-family: var(--font) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  color: var(--ink) !important;
+  text-transform: none !important;
+}
+.t981__secondary-menu { opacity: .58; font-size: 11px !important; line-height: 1.7 !important; }
+.t981__secondary-menu a { text-decoration: underline !important; text-underline-offset: 2px; }
+.t981__logo { filter: var(--logo-filter) !important; }
+
+/* ---- 6. КОРЗИНА T706 ------------------------------------------------- */
+.t706 .t706__cartwin,
+.t706 .t706__cartpage,
+.t706 .t706__sidebar-content {
+  background-color: var(--chalk) !important;
+  background-image: none !important;
+  color: var(--ink) !important;
+  border-radius: 0 !important;
+}
+.t706 .t706__sidebar { background-color: rgba(10, 10, 10, .38) !important; }
+.t706 .t706__cartwin-heading,
+.t706 .t706__cartwin-top,
+.t706 .t706__sidebar-header {
+  border-bottom: 1px solid var(--line) !important;
+}
+.t706 .t706__product,
+.t706 .t706__cartwin-products { border-color: var(--line) !important; }
+.t706 .t706__product-title,
+.t706 .t706__product-quantity,
+.t706 .t706__product-price,
+.t706 .t706__cartwin-sum,
+.t706 .t706__sidebar-totalamount {
+  font-family: var(--font) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  color: var(--ink) !important;
+}
+.t706 .t706__product-title { font-size: 13px !important; font-weight: 500 !important; }
+.t706 .t706__product-quantity,
+.t706 .t706__product-price { font-size: 12px !important; opacity: .68; }
+.t706 .t706__cartwin-close,
+.t706 .t706__sidebar-close { color: var(--ink) !important; -webkit-text-fill-color: var(--ink) !important; }
+.t706 input,
+.t706 textarea,
+.t706 select {
+  font-family: var(--font) !important;
+  background-color: var(--paper) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--r-sm) !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+}
+.t706 .t706__cartwin-bottom .t-submit,
+.t706 .t706__sidebar-bottom .t-submit { width: 100% !important; }
+
+/* плашка «нельзя смешивать группы» */
+.stilfy-cart-group-notice {
+  background-color: var(--ink) !important;
+  background-image: none !important;
+  color: var(--chalk) !important;
+  border-radius: var(--r-md) !important;
+}
+.stilfy-cart-group-notice__text {
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+  font-weight: 500 !important;
+}
+.stilfy-cart-group-notice__hint {
+  color: rgba(255, 255, 255, .66) !important;
+  -webkit-text-fill-color: rgba(255, 255, 255, .66) !important;
+}
+.stilfy-cart-group-notice__btn {
+  border: 1px solid rgba(255, 255, 255, .36) !important;
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+  border-radius: var(--r-pill) !important;
+  background-color: transparent !important;
+}
+.stilfy-cart-group-notice__btn:hover {
+  background-color: var(--chalk) !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+}
+
+/* ---- 7. БЕГУЩАЯ СТРОКА ----------------------------------------------- */
+.stilfy-ticker {
+  overflow: hidden;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background-color: var(--chalk);
+  padding: 10px 0;
+}
+.stilfy-ticker__track {
+  display: flex;
+  width: max-content;
+  animation: stilfy-marquee 38s linear infinite;
+}
+.stilfy-ticker__item {
+  padding: 0 26px;
+  font-family: var(--font);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--ink);
+  white-space: nowrap;
+  opacity: .72;
+}
+@keyframes stilfy-marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stilfy-ticker__track { animation: none; }
+}
+
+/* ---- 8. МОБИЛЬНЫЕ ---------------------------------------------------- */
+@media (max-width: 960px) {
+  .tmenu-mobile,
+  .tmenu-mobile__container,
+  .tmenu-mobile__burgerlogo {
+    background-image: linear-gradient(#ffffff, #ffffff) !important;
+    background-color: #ffffff !important;
+  }
+  .tmenu-mobile__burgerlogo a,
+  .tmenu-mobile__burgerlogo__title {
+    -webkit-text-fill-color: var(--ink) !important;
+    color: var(--ink) !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .t-store__card__title { font-size: 11.5px !important; }
+  .t-store__card__mark { top: 8px !important; left: 8px !important; font-size: 8px !important; }
+  .t-btn, .t-btnflex, .t-submit { padding: 12px 20px !important; }
+}
+
+/* ---- 9. ТЕХНИЧЕСКОЕ -------------------------------------------------- */
+/* печать: убираем тёмные заливки, чтобы не тратить тонер */
+@media print {
+  .t-menu-base__maincontainer,
+  .t-store__card,
+  .t706 { background-image: none !important; }
+}
+
+
+/* ==========================================================================
+   10. ПРЯМОУГОЛЬНЫЙ СТИЛЬ (референс — каталог kultcommunity)
+   ==========================================================================
+
+   ВАЖНО ПРО ПОРЯДОК. stilfy-v47.js создаёт в HEAD два <style>:
+     #stilfy-pills-css   — базовые «пилюли» (border-radius:999px)
+     #stilfy-main-styles — стили размеров, остатков, плашек
+   Они появляются УЖЕ ПОСЛЕ этого файла, поэтому при равной
+   специфичности выигрывают они. Отсюда префикс html body у всех
+   правил ниже: +2 тега к специфичности, JS-стили не перебьют.
+   Функциональность JS не затрагивается — только внешний вид.
+   ========================================================================== */
+
+/* ---- 10.1 Каталог на всю ширину экрана ------------------------------- */
+html body .t-store,
+html body .t-store__grid-cont,
+html body .t-store__grid-cont.t-container,
+html body .js-store-grid-cont {
+  max-width: 100% !important;
+  width: 100% !important;
+  padding-left: clamp(14px, 2.4vw, 36px) !important;
+  padding-right: clamp(14px, 2.4vw, 36px) !important;
+  box-sizing: border-box !important;
+}
+
+/* плотные зазоры между карточками, как у kult */
+html body .t-store__grid-cont > .t-col,
+html body .t-store__grid-cont .t-store__card-preloader {
+  padding-left: 6px !important;
+  padding-right: 6px !important;
+}
+
+/* карточка: прямые углы, без рамки и тени */
+html body .t-store__card,
+html body .t-store__card__imgwrapper,
+html body .t-store__card__bgimg,
+html body .t-store__prod-popup__imgwrapper {
+  border-radius: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* ---- 10.2 Кнопки прямоугольные --------------------------------------- */
+html body .t-btn,
+html body .t-btnflex,
+html body .t-submit,
+html body .t-btnflex_type_button,
+html body .t-btnflex_type_button2,
+html body .t-btnflex_type_submit,
+html body .t-store__card__btn,
+html body .t-store__card__btn_second,
+html body .t-store__load-more-btn,
+html body .t-store__prod-popup__btn,
+html body .t706 .t-submit {
+  border-radius: 0 !important;
+}
+
+/* «ОФОРМИТЬ» в карточке — тонкая рамка, как у kult */
+html body .t-store__card__btn,
+html body .t-store__card__btn_second {
+  background-color: transparent !important;
+  border: 1px solid var(--ink) !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  border-radius: 0 !important;
+  padding: 11px 20px !important;
+  letter-spacing: .08em !important;
+}
+html body .t-store__card__btn:hover,
+html body .t-store__card__btn_second:hover {
+  background-color: var(--ink) !important;
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+}
+
+/* ---- 10.3 Выбор размера — прямоугольные кнопки -----------------------
+   JS задаёт: min-width 38px, height 32px, radius 4px, Montserrat.
+   Перекрываем всё, поведение (клик, .active, .out-of-stock) не трогаем. */
+html body .stilfy-sizes-wrap {
+  gap: 4px !important;
+  justify-content: flex-start !important;
+}
+html body .stilfy-size-btn,
+html body .stilfy-color-btn {
+  border-radius: 0 !important;
+  min-width: 40px !important;
+  height: 34px !important;
+  padding: 0 10px !important;
+  border: 1px solid var(--line) !important;
+  background-color: var(--chalk) !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  font-family: var(--font) !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  letter-spacing: .02em !important;
+  box-shadow: none !important;
+}
+html body .stilfy-size-btn:hover,
+html body .stilfy-color-btn:hover {
+  border-color: var(--ink) !important;
+}
+html body .stilfy-size-btn.active,
+html body .stilfy-color-btn.active {
+  background-color: var(--ink) !important;
+  border-color: var(--ink) !important;
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+  font-weight: 500 !important;
+}
+/* нет в наличии: серый, зачёркивать не нужно — JS сам ставит .out-of-stock */
+html body .stilfy-size-btn.out-of-stock,
+html body .stilfy-color-btn.out-of-stock {
+  background-color: var(--paper) !important;
+  border-color: var(--line) !important;
+  color: #b0aea7 !important;
+  -webkit-text-fill-color: #b0aea7 !important;
+}
+
+/* ---- 10.4 Полоска остатков — прямоугольная ---------------------------
+   JS задаёт radius 999px и у трека, и у заливки, и у подписи.
+   Высоту 16px оставляем: на ней держится расчёт ширины подписи. */
+html body .stilfy-stock-bar-wrap,
+html body .stilfy-stock-track {
+  border-radius: 0 !important;
+  background-color: #eeede9 !important;
+  height: 16px !important;
+  overflow: hidden !important;
+}
+html body .stilfy-stock-fill {
+  border-radius: 0 !important;
+  background-color: var(--ink) !important;
+  padding: 0 !important;
+  min-width: 0 !important;
+  height: 100% !important;
+}
+html body .stilfy-stock-fill.is-zero {
+  background-color: #b9b7b0 !important;
+}
+html body .stilfy-stock-pill {
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+  font-family: var(--font) !important;
+  font-size: 9px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  letter-spacing: .04em !important;
+  padding: 0 8px !important;
+  height: 100% !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* ---- 10.5 Плашки «ПРЕДЗАКАЗ» / «СО СКЛАДА OZON» — прямоугольные ------
+   Вшитый в тело страницы <style> ставит radius 999px и height 16px. */
+html body .t-store__card__mark,
+html body .t-store__prod-popup__mark {
+  border-radius: 0 !important;
+  height: 18px !important;
+  min-height: 18px !important;
+  padding: 0 7px !important;
+  background-color: var(--ink) !important;
+  background-image: none !important;
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+  font-family: var(--font) !important;
+  font-size: 8.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: .06em !important;
+  line-height: 1 !important;
+  text-transform: uppercase !important;
+  white-space: nowrap !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: none !important;
+}
+html body .t-store__card__mark-text,
+html body .t-store__prod-popup__mark-text {
+  -webkit-text-fill-color: var(--chalk) !important;
+  color: var(--chalk) !important;
+  white-space: nowrap !important;
+  line-height: 1 !important;
+}
+
+/* плашки, которые рисует v47.js (группы товаров) */
+html body .stilfy-card-badge {
+  border-radius: 0 !important;
+  height: 18px !important;
+  padding: 0 7px !important;
+  font-family: var(--font) !important;
+  font-size: 8.5px !important;
+  letter-spacing: .06em !important;
+}
+
+/* ---- 10.6 Категории — прямоугольные кнопки --------------------------- */
+html body .t-store__parts-switch-btn {
+  border: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+  background-color: var(--chalk) !important;
+  background-image: none !important;
+  padding: 8px 14px !important;
+  margin: 0 6px 6px 0 !important;
+  opacity: 1 !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  font-family: var(--font) !important;
+  font-size: 10px !important;
+  letter-spacing: .06em !important;
+  text-decoration: none !important;
+  text-transform: uppercase !important;
+  transition: background-color .16s var(--ease), color .16s var(--ease),
+              border-color .16s var(--ease) !important;
+}
+html body .t-store__parts-switch-btn:hover {
+  border-color: var(--ink) !important;
+}
+html body .t-store__parts-switch-btn_active {
+  background-color: var(--ink) !important;
+  border-color: var(--ink) !important;
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+  text-decoration: none !important;
+}
+
+/* ---- 10.7 Цена в одну строку, как у kult ----------------------------- */
+html body .t-store__card__price {
+  display: block !important;
+  text-align: left !important;
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+  white-space: normal !important;
+}
+html body .t-store__card__price_old,
+html body .t-store__prod-popup__price_old {
+  display: inline-block !important;
+  margin: 0 0 0 8px !important;
+  font-size: 11px !important;
+  -webkit-text-fill-color: #b0aea7 !important;
+  color: #b0aea7 !important;
+  text-decoration: line-through !important;
+  text-decoration-thickness: 1px !important;
+  white-space: nowrap !important;
+}
+
+/* ---- 10.8 Мелочи прямоугольного стиля -------------------------------- */
+html body .stilfy-group-label,
+html body .stilfy-cart-group-notice,
+html body .stilfy-cart-group-notice__btn,
+html body .stilfy-cart-group-tag {
+  border-radius: 0 !important;
+}
+html body .t706 input,
+html body .t706 textarea,
+html body .t706 select,
+html body .t-input,
+html body .t-input-group {
+  border-radius: 0 !important;
+}
+html body .t-menuwidgeticons__icon-counter,
+html body .js-carticon-counter {
+  border-radius: 0 !important;
+}
+
+/* ---- 10.9 Мобильные --------------------------------------------------- */
+@media (max-width: 960px) {
+  html body .t-store__grid-cont,
+  html body .t-store__grid-cont.t-container {
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+}
+@media (max-width: 640px) {
+  html body .t-store__grid-cont > .t-col { padding-left: 4px !important; padding-right: 4px !important; }
+  html body .stilfy-size-btn { min-width: 34px !important; height: 32px !important; }
+  html body .t-store__parts-switch-btn { padding: 7px 11px !important; font-size: 9.5px !important; }
+}
+
+
+
+
+/* ==========================================================================
+   12. КОРЗИНА БОКОВОЙ ПАНЕЛЬЮ (референс — кадр 2)
+   ==========================================================================
+
+   ВАЖНО: этот раздел работает ТОЛЬКО после переключения типа корзины.
+   Сейчас у вас включён вариант «окно по центру» — в HTML это t706__cartwin
+   (я проверил разметку: t706__sidebar в ней отсутствует).
+   Где переключить: настройки блока корзины T706 → «Расположение корзины» →
+   «Справа / Сбоку». После этого появятся классы t706__sidebar*, и стили ниже
+   начнут применяться. Без переключения они просто не находят элементов
+   и ничего не ломают.
+   ========================================================================== */
+
+/* затемнение фона под панелью */
+.t706 .t706__sidebar,
+.t706 .t706__cartwin {
+  background-color: rgba(10, 10, 10, .38) !important;
+}
+
+/* сама панель: белая, во всю высоту, ширина 420px */
+.t706 .t706__sidebar-content {
+  position: fixed !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: auto !important;
+  width: min(420px, 100%) !important;
+  max-width: 420px !important;
+  height: 100% !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  border-left: 1px solid var(--line) !important;
+  background-color: var(--chalk) !important;
+  background-image: none !important;
+  color: var(--ink) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  transform: translateX(100%);
+  transition: transform .32s var(--ease) !important;
+  overflow: hidden !important;
+}
+
+/* панель выехала */
+.t706_opened .t706__sidebar-content,
+.t706__sidebar_opened .t706__sidebar-content {
+  transform: translateX(0) !important;
+}
+
+/* шапка панели: тонкая, с линией снизу */
+.t706 .t706__sidebar-header {
+  flex: 0 0 auto !important;
+  padding: 18px 20px !important;
+  border-bottom: 1px solid var(--line) !important;
+  background-color: var(--chalk) !important;
+}
+.t706 .t706__sidebar-title,
+.t706 .t706__cartwin-heading {
+  font-family: var(--font) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  letter-spacing: .1em !important;
+  text-transform: uppercase !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+}
+.t706 .t706__sidebar-close,
+.t706 .t706__cartwin-close {
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  opacity: .55;
+  cursor: pointer;
+}
+.t706 .t706__sidebar-close:hover { opacity: 1; }
+
+/* список товаров: прокручивается, занимает всё свободное место */
+.t706 .t706__sidebar-products,
+.t706 .t706__cartwin-products {
+  flex: 1 1 auto !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  padding: 0 20px !important;
+  border: 0 !important;
+  background-color: var(--chalk) !important;
+}
+
+/* строка товара: фото слева, текст справа, цена в правом верхнем углу */
+.t706 .t706__product {
+  position: relative !important;
+  display: grid !important;
+  grid-template-columns: 56px minmax(0, 1fr) auto !important;
+  grid-template-areas:
+    "img title price"
+    "img meta  price"
+    "img qty   del" !important;
+  column-gap: 12px !important;
+  row-gap: 3px !important;
+  align-items: start !important;
+  padding: 16px 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--line-soft) !important;
+}
+
+.t706 .t706__product-img,
+.t706 .t706__product-imgwrapper {
+  grid-area: img !important;
+  width: 56px !important;
+  height: 70px !important;
+  border-radius: 0 !important;
+  overflow: hidden !important;
+  background-color: var(--paper) !important;
+}
+.t706 .t706__product-img img { width: 100% !important; height: 100% !important; object-fit: cover !important; }
+
+.t706 .t706__product-title {
+  grid-area: title !important;
+  font-family: var(--font) !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: .02em !important;
+  text-transform: uppercase !important;
+  line-height: 1.35 !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  margin: 0 !important;
+}
+
+/* строка «Цвет: BLACK / Размер: M» */
+.t706 .t706__product-descr,
+.t706 .t706__product-option,
+.t706 .t706__product-options {
+  grid-area: meta !important;
+  font-family: var(--font) !important;
+  font-size: 10.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.5 !important;
+  color: var(--ink-soft) !important;
+  -webkit-text-fill-color: var(--ink-soft) !important;
+  margin: 0 !important;
+}
+
+.t706 .t706__product-price,
+.t706 .t706__product-fullprice {
+  grid-area: price !important;
+  justify-self: end !important;
+  font-family: var(--font) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  font-variant-numeric: tabular-nums !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  white-space: nowrap !important;
+  margin: 0 !important;
+}
+
+/* кнопка удаления — текстом, как «Удалить» у kult */
+.t706 .t706__product-del,
+.t706 .t706__product-del svg {
+  grid-area: del !important;
+  justify-self: end !important;
+  align-self: end !important;
+  width: auto !important;
+  height: auto !important;
+  opacity: .5 !important;
+  cursor: pointer !important;
+  transition: opacity .16s var(--ease) !important;
+}
+.t706 .t706__product-del:hover { opacity: 1 !important; }
+.t706 .t706__product-del svg { display: none !important; }
+.t706 .t706__product-del::after {
+  content: "Удалить";
+  font-family: var(--font);
+  font-size: 10px;
+  letter-spacing: .02em;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ---- 12.1 Счётчик количества: прямоугольные − 1 + -------------------- */
+.t706 .t706__product-plusminus {
+  grid-area: qty !important;
+  display: inline-flex !important;
+  align-items: stretch !important;
+  width: auto !important;
+  height: 28px !important;
+  margin: 6px 0 0 !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+  background-color: var(--chalk) !important;
+  overflow: hidden !important;
+}
+.t706 .t706__product-minus,
+.t706 .t706__product-plus {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 28px !important;
+  height: 100% !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  font-family: var(--font) !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+  transition: background-color .14s var(--ease) !important;
+}
+.t706 .t706__product-minus:hover,
+.t706 .t706__product-plus:hover { background-color: var(--paper) !important; }
+.t706 .t706__product-minus svg,
+.t706 .t706__product-plus svg { display: none !important; }
+
+.t706 .t706__product-amount,
+.t706 .t706__product-quantity {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 30px !important;
+  height: 100% !important;
+  border: 0 !important;
+  border-left: 1px solid var(--line) !important;
+  border-right: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  font-family: var(--font) !important;
+  font-size: 11px !important;
+  font-variant-numeric: tabular-nums !important;
+  text-align: center !important;
+}
+
+/* ---- 12.2 Итог и кнопка оформления ---------------------------------- */
+.t706 .t706__sidebar-bottom,
+.t706 .t706__cartwin-bottom {
+  flex: 0 0 auto !important;
+  padding: 16px 20px calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+  border-top: 1px solid var(--line) !important;
+  background-color: var(--chalk) !important;
+}
+
+/* строка «ИТОГО ... 15 400 ₽» — подпись слева, сумма справа */
+.t706 .t706__sidebar-totalamount,
+.t706 .t706__cartwin-prodamount {
+  display: flex !important;
+  align-items: baseline !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  width: 100% !important;
+  margin: 0 0 14px !important;
+  font-family: var(--font) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  letter-spacing: .06em !important;
+  text-transform: uppercase !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+}
+.t706 .t706__sidebar-totalamount span,
+.t706 .t706__cartwin-prodamount span {
+  font-size: 14px !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* кнопка «ОФОРМИТЬ ЗАКАЗ» — на всю ширину, чёрная, прямоугольная */
+.t706 .t706__sidebar-bottom .t-submit,
+.t706 .t706__cartwin-bottom .t-submit {
+  display: block !important;
+  width: 100% !important;
+  padding: 16px 20px !important;
+  border: 1px solid var(--ink) !important;
+  border-radius: 0 !important;
+  background-color: var(--ink) !important;
+  background-image: none !important;
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+  font-family: var(--font) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: .12em !important;
+  text-transform: uppercase !important;
+  text-align: center !important;
+  cursor: pointer !important;
+  transition: background-color .18s var(--ease), color .18s var(--ease) !important;
+}
+.t706 .t706__sidebar-bottom .t-submit:hover,
+.t706 .t706__cartwin-bottom .t-submit:hover {
+  background-color: transparent !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+}
+
+/* пустая корзина */
+.t706 .t706__cartwin-productnmb,
+.t706 .t706__sidebar-productnmb {
+  font-family: var(--font) !important;
+  font-size: 12px !important;
+  color: var(--ink-soft) !important;
+  -webkit-text-fill-color: var(--ink-soft) !important;
+  padding: 28px 0 !important;
+  text-align: center !important;
+}
+
+/* ---- 12.3 Мобильная панель — во всю ширину --------------------------- */
+@media (max-width: 640px) {
+  .t706 .t706__sidebar-content {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .t706 .t706__sidebar-products,
+  .t706 .t706__cartwin-products { padding: 0 14px !important; }
+  .t706 .t706__sidebar-header,
+  .t706 .t706__sidebar-bottom { padding-left: 14px !important; padding-right: 14px !important; }
+}
+
+/* ==========================================================================
+   13. СТРАНИЦА ТОВАРА (референс — кадр 3)
+   ==========================================================================
+
+   ВАЖНО: сейчас товар открывается во всплывающем окне — в разметке это
+   t-store__prod-popup, отдельных страниц /tproduct/ нет (я проверил: ноль
+   вхождений). Чтобы товар открывался по ссылке, нужно в настройках блока
+   магазина ST310N включить страницу товара («Открывать карточку товара →
+   на отдельной странице»). Тогда Tilda начнёт генерировать страницы, а
+   ваш stilfy-v47.js уже содержит готовую логику под них — он проверяет
+   path.indexOf('/tproduct/') и включает мобильную галерею и полноэкранный
+   просмотр фото. То есть переключение настройки активирует то, что у вас
+   уже написано.
+
+   Разметку страницы товара я в статике не видел (её ещё нет), поэтому
+   селекторы ниже охватывают оба варианта именования Tilda — новые
+   (t-store__product-snippet) и старые (t-store__prod-*). Если после
+   включения что-то не встанет на место, пришлите скриншот с открытым
+   инспектором — доведу точно.
+   ========================================================================== */
+
+/* ---- 13.1 Две колонки: галерея слева, информация справа ------------- */
+.t-store__product-snippet,
+.t-store__product,
+.t-product__wrapper {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 480px) !important;
+  gap: 48px !important;
+  align-items: start !important;
+  max-width: 100% !important;
+  padding: 0 clamp(14px, 2.4vw, 40px) !important;
+  box-sizing: border-box !important;
+}
+
+.t-store__product-snippet .t-store__prod-gallery,
+.t-store__product-snippet .js-store-prod-gallery,
+.t-store__product .t-store__prod-gallery,
+.t-product__gallery {
+  position: sticky !important;
+  top: 96px !important;
+  align-self: start !important;
+  min-width: 0 !important;
+}
+
+.t-store__product-snippet .t-store__prod-info,
+.t-store__product-snippet .js-store-prod-info,
+.t-store__product .t-store__prod-info,
+.t-product__info {
+  min-width: 0 !important;
+  padding-top: 4px !important;
+}
+
+/* ---- 13.2 Название и цена — крупно, как у kult ----------------------- */
+.t-store__product-snippet .t-store__prod-title,
+.t-store__product-snippet .js-store-prod-name,
+.t-store__product .t-store__prod-title,
+.t-product__title {
+  font-family: var(--font) !important;
+  font-size: clamp(26px, 3vw, 40px) !important;
+  font-weight: 600 !important;
+  line-height: 1.05 !important;
+  letter-spacing: -0.02em !important;
+  text-transform: uppercase !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  margin: 0 0 10px !important;
+}
+
+.t-store__product-snippet .t-store__prod-price,
+.t-store__product-snippet .js-store-prod-price,
+.t-store__product .t-store__prod-price,
+.t-product__price {
+  font-family: var(--font) !important;
+  font-size: 20px !important;
+  font-weight: 600 !important;
+  font-variant-numeric: tabular-nums !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  margin: 0 0 24px !important;
+}
+.t-store__product-snippet .t-store__prod-price_old,
+.t-store__product .t-store__prod-price_old,
+.t-product__price_old {
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  color: #b0aea7 !important;
+  -webkit-text-fill-color: #b0aea7 !important;
+  text-decoration: line-through !important;
+  margin-left: 10px !important;
+}
+
+/* ---- 13.3 Подписи «ЦВЕТ: BEIGE» / «РАЗМЕР: 36-37» ------------------- */
+.t-store__product-snippet .t-product__option-title,
+.t-store__product .t-product__option-title,
+.t-product__option-title,
+.t-store__prod-options-title {
+  font-family: var(--font) !important;
+  font-size: 10px !important;
+  font-weight: 500 !important;
+  letter-spacing: .1em !important;
+  text-transform: uppercase !important;
+  color: var(--ink-soft) !important;
+  -webkit-text-fill-color: var(--ink-soft) !important;
+  margin: 0 0 8px !important;
+}
+.t-store__prod-options,
+.t-product__options {
+  margin: 0 0 22px !important;
+}
+
+/* цветовые кружки — квадратами, как у kult */
+.t-product__option-color,
+.t-store__prod-option-color,
+.t-product__option-color__elem {
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 0 !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: none !important;
+}
+.t-product__option-color_active,
+.t-store__prod-option-color_active {
+  border-color: var(--ink) !important;
+  box-shadow: inset 0 0 0 2px var(--chalk), inset 0 0 0 3px var(--ink) !important;
+}
+
+/* размеры — прямоугольные кнопки, как на витрине.
+   Стили .stilfy-size-btn из раздела 10 уже это делают; здесь только
+   гарантия, что на странице товара они растянуты по ширине колонки. */
+.stilfy-is-product-page .stilfy-size-btn,
+.t-store__product-snippet .stilfy-size-btn {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  height: 40px !important;
+  border-radius: 0 !important;
+}
+
+/* ---- 13.4 Кнопка «В КОРЗИНУ · 36-37» -------------------------------- */
+.t-store__product-snippet .t-store__prod-popup__btn,
+.t-store__product-snippet .js-store-prod-popup-buy-btn,
+.t-store__product .t-store__prod-popup__btn,
+.t-product__buy-btn {
+  display: block !important;
+  width: 100% !important;
+  padding: 17px 20px !important;
+  border: 1px solid var(--ink) !important;
+  border-radius: 0 !important;
+  background-color: var(--ink) !important;
+  background-image: none !important;
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+  font-family: var(--font) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  letter-spacing: .1em !important;
+  text-transform: uppercase !important;
+  text-align: center !important;
+  cursor: pointer !important;
+  transition: background-color .18s var(--ease), color .18s var(--ease) !important;
+}
+.t-store__product-snippet .t-store__prod-popup__btn:hover,
+.t-store__product .t-store__prod-popup__btn:hover,
+.t-product__buy-btn:hover {
+  background-color: transparent !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+}
+
+/* ---- 13.5 Миниатюры слева колонкой ---------------------------------- */
+.t-store__prod-gallery .t-slds__thumbs,
+.t-store__prod-gallery .js-store-prod-thumbs,
+.t-product__gallery .t-slds__thumbs {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  margin-top: 8px !important;
+}
+.t-store__prod-gallery .t-slds__thumb,
+.t-store__prod-gallery .js-store-prod-thumb,
+.t-product__gallery .t-slds__thumb {
+  border: 1px solid transparent !important;
+  border-radius: 0 !important;
+  overflow: hidden !important;
+  cursor: pointer !important;
+  transition: border-color .16s var(--ease) !important;
+}
+.t-store__prod-gallery .t-slds__thumb:hover,
+.t-product__gallery .t-slds__thumb:hover { border-color: var(--ink) !important; }
+.t-slds__thumb_active { border-color: var(--ink) !important; }
+
+/* ---- 13.6 Аккордеон «Описание» / «Характеристики» ------------------- */
+.t-store__product-snippet .t-store__prod-descr,
+.t-store__product .t-store__prod-descr,
+.t-product__descr {
+  font-family: var(--font) !important;
+  font-size: 13px !important;
+  line-height: 1.65 !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  margin-top: 28px !important;
+  padding-top: 20px !important;
+  border-top: 1px solid var(--line) !important;
+}
+.t-store__product-snippet .t-store__prod-descr h3,
+.t-store__product .t-store__prod-descr h3 {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  letter-spacing: .08em !important;
+  text-transform: uppercase !important;
+  margin: 22px 0 8px !important;
+}
+
+/* ---- 13.7 Мобильная страница товара: одна колонка ------------------- */
+@media (max-width: 960px) {
+  .t-store__product-snippet,
+  .t-store__product,
+  .t-product__wrapper {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 20px !important;
+    padding: 0 14px !important;
+  }
+  .t-store__product-snippet .t-store__prod-gallery,
+  .t-store__product .t-store__prod-gallery,
+  .t-product__gallery {
+    position: static !important;
+    top: auto !important;
+  }
+  .t-store__prod-gallery .t-slds__thumbs,
+  .t-product__gallery .t-slds__thumbs {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+}
+
+
+
+
+
+
+/* ==========================================================================
+   17. ОФОРМЛЕНИЕ ПОД РЕФЕРЕНС (раскладку задаёт stilfy-grid.js)
+   ==========================================================================
+   Все правила с префиксом html body — перебивают вшитые стили Tilda
+   и стили из stilfy-v47.js. Функциональность JS не затрагивается.
+   ========================================================================== */
+
+/* ---- 17.1 ШАПКА: белый фон, чёрные разделительные линии -------------- */
+html body .t-menu-base__maincontainer,
+html body .t-menu-base,
+html body .tmenu-mobile,
+html body .t981,
+html body .t985,
+html body .t1291 {
+  background-image: linear-gradient(#ffffff, #ffffff) !important;
+  background-color: #ffffff !important;
+  border-bottom: 1px solid var(--ink) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html body .t-menu__link-item,
+html body .t-menu-base__textlogo,
+html body .t981__menu-link,
+html body .tmenu-mobile__burgerlogo a,
+html body .tmenu-mobile__burgerlogo__title {
+  -webkit-text-fill-color: var(--ink) !important;
+  color: var(--ink) !important;
+  opacity: 1 !important;
+}
+
+/* вертикальные разделители между пунктами меню */
+html body .t-menu-base__list-item,
+html body .t-menu__link-wrapper {
+  padding: 0 18px !important;
+  border-left: 1px solid rgba(10, 10, 10, .28) !important;
+}
+html body .t-menu-base__list-item:first-child,
+html body .t-menu__link-wrapper:first-child {
+  border-left: 0 !important;
+  padding-left: 0 !important;
+}
+
+/* правый блок иконок — отделён такой же линией */
+html body .t-menuwidgeticons__wrapper {
+  border-left: 1px solid rgba(10, 10, 10, .28) !important;
+  padding-left: 18px !important;
+}
+
+/* белые иконки на белом фоне → чёрные */
+html body .t-menu-base__imglogo,
+html body .t-menu-base__logo img,
+html body .t-menuwidgeticons__img_carticon,
+html body .t-menuwidgeticons__img_members {
+  filter: var(--widget-icon-filter, invert(1)) !important;
+}
+
+/* ---- 17.2 КАТЕГОРИИ: текст с чёрными разделителями ------------------- */
+html body .t-store__parts-switch-btn,
+html body .t-store__parts-switch-btn:hover,
+html body .t-store__parts-switch-btn_active {
+  border: 0 !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border-radius: 0 !important;
+  padding: 2px 20px !important;
+  margin: 0 !important;
+  text-decoration: none !important;
+  font-family: var(--font) !important;
+  font-size: 12.5px !important;
+  letter-spacing: .01em !important;
+  text-transform: none !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+}
+html body .t-store__parts-switch-btn { opacity: .6 !important; }
+html body .t-store__parts-switch-btn_active { opacity: 1 !important; font-weight: 500 !important; }
+/* линия между категориями */
+html body .t-store__parts-switch-btn + .t-store__parts-switch-btn {
+  border-left: 1px solid var(--ink) !important;
+}
+
+/* ---- 17.3 КАРТОЧКА: обводка ПО ФОТО, а не по всему блоку -------------
+   На скриншоте рамка была вокруг карточки, а кнопки размера и полоска
+   остатка вылезали за неё — выглядело как «обводка не там».
+   Теперь рамку носит только контейнер фото, а карточка остаётся
+   без рамки и без внутреннего отступа. */
+html body .t-store__card {
+  border: 0 !important;
+  background-color: transparent !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+html body .t-store__card:hover { box-shadow: none !important; }
+
+/* рамка вокруг фотографии */
+html body .t-store__card__imgwrapper,
+html body .t-store__card .t-store__card__imgwrapper {
+  position: relative !important;
+  border: 1px solid var(--ink) !important;
+  border-radius: 0 !important;
+  overflow: hidden !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  margin: 0 0 14px !important;
+  background-color: var(--paper) !important;
+}
+html body .t-store__card__bgimg,
+html body .t-store__card__img {
+  border-radius: 0 !important;
+}
+
+/* ---- 17.4 ВСЁ ВНУТРИ КАРТОЧКИ — строго по её ширине ------------------
+   Это лечит «вылезание» размеров и полоски за пределы рамки. */
+html body .t-store__card * {
+  box-sizing: border-box !important;
+}
+html body .t-store__card,
+html body .t-store__card__wrap,
+html body .t-store__card__textwrapper,
+html body .t-store__card__contentwrapper {
+  max-width: 100% !important;
+}
+html body .stilfy-sizes-wrap,
+html body .stilfy-colors-wrap,
+html body .stilfy-stock-bar-wrap,
+html body .stilfy-after-price,
+html body .stilfy-tproduct {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+/* ---- 17.5 НАЗВАНИЕ: по центру, капсом ------------------------------- */
+html body .t-store__card__title,
+html body .t-store__card .t-typography__title {
+  font-family: var(--font) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.35 !important;
+  letter-spacing: .01em !important;
+  text-transform: uppercase !important;
+  text-align: center !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+  hyphens: none !important;
+  margin: 0 0 8px !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  color: var(--ink) !important;
+}
+
+/* ---- 17.6 ЦЕНА: в одну строку, старая рядом серым -------------------- */
+html body .t-store__card__price {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: baseline !important;
+  justify-content: center !important;
+  column-gap: 8px !important;
+  row-gap: 2px !important;
+  position: static !important;
+  margin: 0 0 10px !important;
+  font-family: var(--font) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 1.4 !important;
+  height: auto !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  color: var(--ink) !important;
+}
+html body .t-store__card__price_old,
+html body .t-store__card__price_old *,
+html body .t-store__card__price-value_old {
+  display: inline-block !important;
+  position: static !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  line-height: 1.4 !important;
+  color: #b0aea7 !important;
+  -webkit-text-fill-color: #b0aea7 !important;
+  text-decoration: line-through !important;
+  text-decoration-thickness: 1px !important;
+  white-space: nowrap !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  height: auto !important;
+}
+
+/* ---- 17.7 РАЗМЕРЫ: прямоугольные, поровну на всю ширину ------------- */
+html body .stilfy-sizes-wrap {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  gap: 4px !important;
+  width: 100% !important;
+  margin: 0 0 10px !important;
+}
+html body .stilfy-size-btn {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  width: auto !important;
+  height: 38px !important;
+  padding: 0 !important;
+  border: 1px solid var(--ink) !important;
+  border-radius: 0 !important;
+  background-color: var(--chalk) !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  font-family: var(--font) !important;
+  font-size: 12.5px !important;
+  font-weight: 400 !important;
+  box-shadow: none !important;
+}
+html body .stilfy-size-btn.active {
+  background-color: var(--ink) !important;
+  border-color: var(--ink) !important;
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+  font-weight: 500 !important;
+}
+html body .stilfy-size-btn.out-of-stock {
+  background-color: var(--paper) !important;
+  border-color: var(--line) !important;
+  color: #b0aea7 !important;
+  -webkit-text-fill-color: #b0aea7 !important;
+}
+
+/* ---- 17.8 ПОЛОСКА ОСТАТКА: во всю ширину, прямоугольная ------------- */
+html body .stilfy-stock-bar-wrap {
+  width: 100% !important;
+  margin: 0 0 12px !important;
+}
+
+/* ---- 17.9 «ОФОРМИТЬ»: рамка, на всю ширину ------------------------- */
+html body .t-store__card__btn,
+html body .t-store__card__btn_second {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 40px !important;
+  padding: 0 10px !important;
+  border: 1px solid var(--ink) !important;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  box-shadow: none !important;
+  font-family: var(--font) !important;
+  font-size: 11px !important;
+  font-weight: 400 !important;
+  letter-spacing: .01em !important;
+  text-transform: none !important;
+  white-space: nowrap !important;
+  margin: 0 !important;
+  transition: background-color .16s var(--ease), color .16s var(--ease) !important;
+}
+html body .t-store__card__btn:hover,
+html body .t-store__card__btn_second:hover {
+  background-color: var(--ink) !important;
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+}
+
+/* ---- 17.10 Мобильные ------------------------------------------------- */
+@media (max-width: 899px) {
+  html body .stilfy-size-btn { height: 34px !important; font-size: 11.5px !important; }
+  html body .t-store__card__btn { height: 38px !important; font-size: 10px !important; }
+  html body .t-store__card__title { font-size: 11px !important; }
+  html body .t-menu-base__list-item,
+  html body .t-menu__link-wrapper { padding: 0 10px !important; }
+}
+
+
+/* ==========================================================================
+   18. ПРАВКИ ПО СКРИНШОТУ: без зума, одна рамка, чёрные кнопки
+   ==========================================================================
+   Секция в самом конце файла — перекрывает все предыдущие правила при
+   равной специфичности. Все селекторы с префиксом html body, чтобы
+   перебить и вшитые стили Tilda, и стили из stilfy-v47.js.
+   ========================================================================== */
+
+/* ---- 18.1 Убираем зум фото при наведении ----------------------------
+   Источник: базовый раздел 4 этого же файла, правило
+     .t-store__card:hover .t-store__card__img { transform: scale(1.035) }
+   Перебиваем и трансформацию, и переход — иначе останется плавный
+   «наплыв» без сдвига. Переход оставляем только на прозрачность. */
+html body .t-store__card__img,
+html body .t-store__card__bgimg,
+html body .t-store__card__imgwrapper img,
+html body .t-store__card:hover .t-store__card__img,
+html body .t-store__card:hover .t-store__card__bgimg,
+html body .t-store__card:hover .t-store__card__imgwrapper img {
+  transform: none !important;
+  scale: none !important;
+  transition: none !important;
+  background-size: cover !important;
+}
+/* если зум сделан фоном картинки — фиксируем размер */
+html body .t-store__card__bgimg {
+  background-position: center center !important;
+}
+
+/* ---- 18.2 ОДНА рамка вокруг всей карточки ---------------------------
+   Раньше рамка была на .t-store__card__imgwrapper (только фото), а
+   размеры, остаток и кнопка оставались снаружи — отсюда висящие
+   обрывки вертикальных линий слева и справа у ряда S / M / L.
+   Теперь рамку носит сама карточка, а фото внутри без рамки. */
+html body .t-store__card {
+  display: flex !important;
+  flex-direction: column !important;
+  border: 1px solid var(--ink) !important;
+  border-radius: 0 !important;
+  background-color: var(--chalk) !important;
+  background-image: none !important;
+  padding: 10px 10px 12px !important;
+  box-sizing: border-box !important;
+  height: 100% !important;
+  box-shadow: none !important;
+  transition: none !important;
+}
+html body .t-store__card:hover {
+  box-shadow: none !important;
+  border-color: var(--ink) !important;
+}
+
+/* фото внутри рамки — без собственной обводки */
+html body .t-store__card__imgwrapper {
+  border: 0 !important;
+  border-radius: 0 !important;
+  overflow: hidden !important;
+  margin: 0 0 14px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  background-color: var(--paper) !important;
+}
+
+/* кнопка прижата к низу рамки, если у соседних карточек разная высота */
+html body .t-store__card__btn,
+html body .t-store__card__btn_second {
+  margin-top: auto !important;
+}
+
+/* ---- 18.3 КНОПКИ ЧЁРНЫЕ ПО УМОЛЧАНИЮ --------------------------------
+   В v12 «Оформить» была прозрачной, а на наведении заливалась чёрным —
+   это читалось как «белая кнопка, которая чернеет». Возвращаем нормальный
+   вид: чёрная заливка и белый текст сразу, на наведении — светлее. */
+
+/* «Оформить» в карточке каталога.
+   ВАЖНО: в этом правиле ТОЛЬКО коробка кнопки. Вложенные элементы
+   сюда попадать не должны — они получат вторую коробку поверх первой.
+   Их оформление идёт отдельным правилом ниже. */
+html body .t-store__card__btn,
+html body .t-store__card__btn_second {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 42px !important;
+  padding: 0 10px !important;
+  border: 1px solid var(--ink) !important;
+  border-radius: 0 !important;
+  background-color: var(--ink) !important;
+  background-image: none !important;
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+  box-shadow: none !important;
+  font-family: var(--font) !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  letter-spacing: .04em !important;
+  text-transform: none !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+  transition: background-color .16s var(--ease) !important;
+}
+
+/* Подпись внутри кнопки — БЕЗ коробки.
+   Именно отсутствие этого правила было причиной чёрного прямоугольника
+   поверх кнопки: подпись наследовала фон, рамку и высоту от кнопки. */
+/* ВАЖНО: сброс идёт только по элементам с текстом.
+   Звёздочка здесь опасна: Tilda кладёт <style> прямо внутрь разметки
+   карточки, и display: inline !important делал его видимым — стили
+   отрисовывались как текст. Поэтому исключаем служебные теги. */
+html body .t-store__card__btn > :not(style):not(script):not(link):not(template),
+html body .t-store__card__btn_second > :not(style):not(script):not(link):not(template),
+html body .t-store__card__btn-text,
+html body .t-store__card__btn .t-btnflex__text,
+html body .t-store__card__btn .t-btn__text {
+  display: inline !important;
+  width: auto !important;
+  max-width: none !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  position: static !important;
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+  font-family: var(--font) !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  letter-spacing: .04em !important;
+  line-height: 1 !important;
+  text-transform: none !important;
+  white-space: nowrap !important;
+}
+html body .t-store__card__btn:hover,
+html body .t-store__card__btn_second:hover {
+  background-color: #3a3a3a !important;
+  border-color: #3a3a3a !important;
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+}
+
+/* «В КОРЗИНУ» на странице товара */
+html body .t-store__prod-popup__btn,
+html body .t-store__prod-btn,
+html body .js-store-prod-popup-buy-btn {
+  background-color: var(--ink) !important;
+  background-image: none !important;
+  border: 1px solid var(--ink) !important;
+  border-radius: 0 !important;
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+}
+html body .t-store__prod-popup__btn:hover,
+html body .t-store__prod-btn:hover,
+html body .js-store-prod-popup-buy-btn:hover {
+  background-color: #3a3a3a !important;
+  border-color: #3a3a3a !important;
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+}
+
+/* кнопка оформления в корзине */
+html body .t706 .t706__sidebar-bottom .t-submit,
+html body .t706 .t706__cartwin-bottom .t-submit {
+  background-color: var(--ink) !important;
+  border-color: var(--ink) !important;
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+  border-radius: 0 !important;
+}
+html body .t706 .t706__sidebar-bottom .t-submit:hover,
+html body .t706 .t706__cartwin-bottom .t-submit:hover {
+  background-color: #3a3a3a !important;
+  border-color: #3a3a3a !important;
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+}
+
+/* общие кнопки и формы: были прозрачными на hover — тоже переворачивало
+   вид в белый. Оставляем тёмную заливку, меняя только оттенок. */
+html body .t-btnflex_type_button,
+html body .t-btnflex_type_submit,
+html body .t-form .t-submit,
+html body .t706 .t-submit,
+html body .t-btnflex_type_button2,
+html body .stilfy-cart-group-notice__btn {
+  background-color: var(--ink) !important;
+  background-image: none !important;
+  border: 1px solid var(--ink) !important;
+  border-radius: 0 !important;
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+}
+html body .t-btnflex_type_button:hover,
+html body .t-btnflex_type_submit:hover,
+html body .t-form .t-submit:hover,
+html body .t706 .t-submit:hover,
+html body .t-btnflex_type_button2:hover,
+html body .stilfy-cart-group-notice__btn:hover {
+  background-color: #3a3a3a !important;
+  border-color: #3a3a3a !important;
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+}
+
+/* подписи внутри кнопок наследуют белый */
+html body .t-btnflex__text,
+html body .js-store-prod-popup-buy-btn-txt,
+html body .js-store-load-more-btn-text {
+  color: inherit !important;
+  -webkit-text-fill-color: inherit !important;
+}
+
+/* ---- 18.4 Размеры в карточке: рамка и заливка внутри общей рамки ---- */
+html body .stilfy-size-btn {
+  border: 1px solid var(--ink) !important;
+  background-color: var(--chalk) !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+}
+html body .stilfy-size-btn.active {
+  background-color: var(--ink) !important;
+  border-color: var(--ink) !important;
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+}
+
+/* ---- 18.5 Мобильные ------------------------------------------------- */
+@media (max-width: 899px) {
+  html body .t-store__card { padding: 8px 8px 10px !important; }
+  html body .t-store__card__btn { height: 38px !important; font-size: 10px !important; }
+}
+
+
+/* ==========================================================================
+   19. ФИНАЛЬНЫЕ ПРАВКИ: одна рамка, фото заподлицо, категории в рамках
+   ==========================================================================
+   Секция последняя в файле — при равной специфичности выигрывает она.
+   ========================================================================== */
+
+/* ---- 19.1 Снимаем ЛЮБУЮ рамку с фото и его обёрток -------------------
+   Здесь важно повторить селекторы секции 17.3 дословно, включая вариант
+   с двумя классами («.t-store__card .t-store__card__imgwrapper»): у него
+   специфичность выше, чем у одного класса, поэтому сброс по одному классу
+   его не перебивал — рамка оставалась и двоилась. */
+html body .t-store__card .t-store__card__imgwrapper,
+html body .t-store__card__imgwrapper,
+html body .t-store__card .t-store__card__imgwrapper img,
+html body .t-store__card__imgwrapper img,
+html body .t-store__card__bgimg,
+html body .t-store__card .t-store__card__bgimg,
+html body .t-store__card__img,
+html body .t-store__card .t-store__card__img {
+  border: 0 !important;
+  border-width: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  transform: none !important;
+  transition: none !important;
+}
+
+/* ---- 19.2 Карточка: рамка и нулевой внешний отступ -------------------
+   ВАЖНО: геометрию блока фото здесь НЕ трогаем.
+   У .t-store__card__imgwrapper высота задана через padding-top в
+   процентах, а картинка внутри позиционирована абсолютно. Любое
+   вмешательство в padding, height или display этого блока обнуляет
+   высоту — и фото исчезает. Поэтому ниже только рамка у карточки и
+   отступы у текстовой части. */
+html body .t-store__card {
+  padding: 0 !important;
+  overflow: hidden !important;
+  background-color: var(--chalk) !important;
+  border: 1px solid var(--ink) !important;
+  border-radius: 0 !important;
+}
+
+/* фото: убираем только внешний отступ снизу, чтобы оно касалось края */
+html body .t-store__card .t-store__card__imgwrapper {
+  margin: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+/* картинка не должна вылезать за пределы своей обёртки */
+html body .t-store__card .t-store__card__bgimg {
+  max-width: 100% !important;
+  background-size: cover !important;
+  background-position: center center !important;
+}
+html body .t-store__card__imgwrapper img {
+  max-width: 100% !important;
+}
+
+/* текстовая часть: отступы по бокам, снизу и сверху от фото */
+html body .t-store__card__title,
+html body .t-store__card .t-typography__title {
+  padding: 14px 12px 0 !important;
+  margin: 0 0 6px !important;
+  box-sizing: border-box !important;
+}
+html body .t-store__card__price {
+  padding: 0 12px !important;
+  margin: 0 0 10px !important;
+  box-sizing: border-box !important;
+}
+html body .stilfy-sizes-wrap,
+html body .stilfy-colors-wrap,
+html body .stilfy-stock-bar-wrap,
+html body .stilfy-after-price,
+html body .t-store__card__wrap_txt-and-btns {
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+  box-sizing: border-box !important;
+}
+html body .t-store__card__btn,
+html body .t-store__card__btn_second {
+  margin: 10px 12px 12px !important;
+  width: calc(100% - 24px) !important;
+  max-width: calc(100% - 24px) !important;
+  box-sizing: border-box !important;
+}
+
+/* ---- 19.3 НАЗВАНИЯ РАЗДЕЛОВ (категории) — в рамках ------------------
+   Раньше это был текст с вертикальными разделителями. Теперь каждая
+   категория — прямоугольник с обводкой, активная залита чёрным. */
+html body .js-store-parts-select-container {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 0 12px !important;
+  margin: 0 auto 22px !important;
+}
+
+html body .t-store__parts-switch-btn,
+html body .js-store-parts-select-container .t-store__parts-switch-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 34px !important;
+  padding: 0 18px !important;
+  margin: 0 !important;
+  border: 1px solid var(--ink) !important;
+  border-left: 1px solid var(--ink) !important;
+  border-radius: 0 !important;
+  background-color: var(--chalk) !important;
+  background-image: none !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  opacity: 1 !important;
+  font-family: var(--font) !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  letter-spacing: .02em !important;
+  text-transform: none !important;
+  text-decoration: none !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+  transition: background-color .16s var(--ease), color .16s var(--ease) !important;
+}
+
+/* активная — чёрная заливка, белый текст */
+html body .t-store__parts-switch-btn_active,
+html body .js-store-parts-select-container .t-store__parts-switch-btn_active {
+  border: 1px solid var(--ink) !important;
+  background-color: var(--ink) !important;
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+  font-weight: 500 !important;
+  opacity: 1 !important;
+}
+
+html body .t-store__parts-switch-btn:hover {
+  background-color: var(--paper) !important;
+  border-color: var(--ink) !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+}
+html body .t-store__parts-switch-btn_active:hover {
+  background-color: #3a3a3a !important;
+  border-color: #3a3a3a !important;
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+}
+
+/* ---- 19.4 Мобильные ------------------------------------------------- */
+@media (max-width: 899px) {
+  html body .t-store__card__title { padding: 10px 8px 0 !important; }
+  html body .t-store__card__price { padding: 0 8px !important; }
+  html body .stilfy-sizes-wrap,
+  html body .stilfy-stock-bar-wrap { padding-left: 8px !important; padding-right: 8px !important; }
+  html body .t-store__card__btn {
+    margin: 8px 8px 10px !important;
+    width: calc(100% - 16px) !important;
+    max-width: calc(100% - 16px) !important;
+  }
+  html body .t-store__parts-switch-btn { min-height: 30px !important; padding: 0 12px !important; font-size: 11px !important; }
+}
+
+
+/* ==========================================================================
+   20. СТРАХОВКА: служебные теги не должны становиться видимыми
+   ==========================================================================
+   У <style>, <script>, <link> штатный display — none. Любое правило,
+   которое ставит им display или visibility, покажет их содержимое
+   текстом на странице. Здесь обратная защита: что бы ни было выше,
+   эти теги остаются скрытыми. */
+html body style,
+html body script,
+html body link,
+html body template,
+html body .t-store__card style,
+html body .t-store__card script,
+html body .t-store__card__btn style,
+html body .t-store__card__btn script {
+  display: none !important;
+  visibility: hidden !important;
+}
+
+/* и подпись внутри кнопки не должна перенимать фон/рамку ни при каких
+   условиях — дублируем сброс для конкретных известных классов */
+html body .t-store__card__btn-text,
+html body .t-store__card__btn .t-btnflex__text,
+html body .t-store__card__btn .t-btn__text,
+html body .js-store-prod-btn2-text {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  height: auto !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+
+/* ==========================================================================
+   21. ЗАЩИТА СКРЫТЫХ КАРТОЧЕК (лечит дубли)
+   ==========================================================================
+   stilfy-v47.js объединяет варианты товара в одну карточку: размеры
+   переносит в первую, а лишние карточки скрывает классом
+   .stilfy-card-hidden. Внутри этого класса — display: none.
+   Любое моё правило с display и !important возвращало их на экран,
+   и товар выглядел продублированным.
+   Правило ниже последнее в файле, поэтому выигрывает у всех остальных.
+   ========================================================================== */
+html body .stilfy-card-hidden,
+html body .t-store__card.stilfy-card-hidden,
+html body .t-store__grid-cont .stilfy-card-hidden,
+html body .js-store-grid-cont .stilfy-card-hidden {
+  display: none !important;
+  visibility: hidden !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  max-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+}
+
+/* то же для любых служебных скрытий Tilda и моего скрипта сетки */
+html body [hidden],
+html body .t-store__card[style*="display: none"] {
+  display: none !important;
+}
+
+
+/* ==========================================================================
+   22. РЯД РАЗМЕРОВ, ПОЛОСКА ОСТАТКА И КНОПКА — ОДНА ШИРИНА
+   ==========================================================================
+   Единая формула для трёх блоков:
+     width: calc(100% - 2 * 8px);  margin: 0 8px X;
+   Края выравниваются по одной вертикали внутри рамки карточки.
+   ========================================================================== */
+
+/* ---- 22.1 РЯД РАЗМЕРОВ --------------------------------------------- */
+html body .stilfy-sizes-wrap {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  justify-content: flex-start !important;
+  align-items: stretch !important;
+  gap: 3px !important;
+  width: calc(100% - 16px) !important;
+  max-width: calc(100% - 16px) !important;
+  min-width: 0 !important;
+  height: 38px !important;          /* фиксируем высоту ряда */
+  margin: 0 8px 10px !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;      /* ряд не может перенестись вниз */
+  position: static !important;
+}
+
+/* ---- 22.2 КНОПКА РАЗМЕРА --------------------------------------------
+   Жирность одинаковая у обычной и активной — иначе меняется ширина
+   надписи, и ряд прыгает. Переход только по цветам. */
+html body .stilfy-size-btn {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  width: auto !important;
+  max-width: none !important;
+  height: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 1px solid var(--ink) !important;
+  border-radius: 0 !important;
+  background-color: var(--chalk) !important;
+  background-image: none !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  font-family: var(--font) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;      /* было 400 → 500 при выборе — из-за этого дёргалось */
+  letter-spacing: .02em !important;
+  line-height: 1 !important;
+  box-sizing: border-box !important;
+  box-shadow: none !important;
+  text-align: center !important;
+  cursor: pointer !important;
+  transition: background-color .12s linear, color .12s linear, border-color .12s linear !important;
+}
+
+html body .stilfy-size-btn.active {
+  background-color: var(--ink) !important;
+  border-color: var(--ink) !important;
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+  font-weight: 500 !important;      /* то же значение — размеры не меняются */
+}
+
+html body .stilfy-size-btn.out-of-stock {
+  background-color: #ececec !important;
+  border-color: #d6d6d6 !important;
+  color: #a8a8a8 !important;
+  -webkit-text-fill-color: #a8a8a8 !important;
+  font-weight: 500 !important;
+}
+html body .stilfy-size-btn.out-of-stock:hover {
+  background-color: #e2e2e2 !important;
+  border-color: #c8c8c8 !important;
+}
+
+html body .stilfy-size-btn:hover {
+  border-color: var(--ink) !important;
+}
+
+/* ---- 22.3 ПОЛОСКА ОСТАТКА ------------------------------------------- */
+html body .stilfy-stock-bar-wrap {
+  display: block !important;
+  width: calc(100% - 16px) !important;
+  max-width: calc(100% - 16px) !important;
+  min-width: 0 !important;
+  margin: 0 8px 12px !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+
+html body .stilfy-stock-track {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 14px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background-color: #ededed !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;      /* было 999px — капсула выступала */
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+
+html body .stilfy-stock-fill {
+  height: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 0 !important;      /* было 999px */
+  background-color: var(--ink) !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  overflow: hidden !important;
+  transition: width .35s cubic-bezier(.22, 1, .36, 1) !important;
+}
+
+html body .stilfy-stock-fill.is-zero {
+  background-color: #9e9e9e !important;
+}
+
+/* плашка с числом — БЕЗ собственного фона, иначе читалась как
+   выступающая капсула внутри полоски */
+html body .stilfy-stock-pill {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 6px !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+  font-family: var(--font) !important;
+  font-size: 9px !important;
+  font-weight: 600 !important;
+  font-variant-numeric: tabular-nums !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+}
+html body .stilfy-stock-fill.is-zero .stilfy-stock-pill {
+  background: transparent !important;
+  color: var(--chalk) !important;
+  -webkit-text-fill-color: var(--chalk) !important;
+}
+
+/* ---- 22.4 «Оформить» — та же ширина, что у размеров и полоски ------- */
+html body .t-store__card__btn,
+html body .t-store__card__btn_second {
+  width: calc(100% - 16px) !important;
+  max-width: calc(100% - 16px) !important;
+  margin: 0 8px 12px !important;
+  box-sizing: border-box !important;
+}
+
+/* ---- 22.5 Текстовая часть: те же боковые 8px, чтобы название и цена
+   стояли по одной вертикали с кнопками ------------------------------- */
+html body .t-store__card__title,
+html body .t-store__card .t-typography__title {
+  padding: 12px 8px 0 !important;
+}
+html body .t-store__card__price {
+  padding: 0 8px !important;
+}
+
+/* ---- 22.6 Мобильные ------------------------------------------------- */
+@media (max-width: 899px) {
+  html body .stilfy-sizes-wrap { height: 34px !important; }
+  html body .stilfy-size-btn { font-size: 11.5px !important; }
+  html body .stilfy-stock-track { height: 12px !important; }
+  html body .t-store__card__title { padding: 10px 8px 0 !important; }
+}
