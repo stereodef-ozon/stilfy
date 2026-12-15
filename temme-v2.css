@@ -1,0 +1,589 @@
+/* ==========================================================================
+   TEMME — v2
+   Оформление каталога Tilda в стиле zagonbrand.com/catalog
+   Файл: temme-v2.css
+
+   ЧТО ИСПРАВЛЕНО В v2:
+
+   1) ФОТО В КАРТОЧКАХ НЕ ОТОБРАЖАЛИСЬ. В v1 у обёртки фото стояло
+      padding: 0 и background-image: none. Но в Tilda пропорции фото
+      задаются её padding-bottom, а сама картинка лежит в background-image
+      этой же обёртки. Обнуление убивало и высоту, и картинку — отсюда
+      пустые карточки и поехавшие ряды.
+      Теперь у обёртки фото не трогаются ни высота, ни отступы, ни фон.
+      Осталось только background-size: cover для ровной обрезки.
+
+   2) У карточки добавлен min-height: 0 — страховка от схлопывания
+      во flex-контейнере сетки.
+
+   ЧИСЛА ВЗЯТЫ С РЕФЕРЕНСА, НЕ ПОДОБРАНЫ НА ГЛАЗ.
+
+   Из CSS zagonbrand.com:
+     --shadow-zg-card: 0px 4px 24px 0px #00000029   ← тень карточки
+     --shadow-zg:      1px 0px 31px 0px #0000001a   ← тень панелей и кнопок
+     --radius-zg-sm:   10px                         ← ваши 10px
+     --radius-zg-lg:   16px
+     --radius-zg-badge: 4px
+     --radius-zg-pill: 999px
+     --color-surface:  #efefef                       ← фон страницы
+     --color-on-light: #111114                       ← «чёрный» текст
+     --color-accent-red: #ff1b1f                     ← цена со скидкой
+     --color-accent-lime: #8eff47                    ← плашка «-60%»
+
+   #00000029 — это чёрный с прозрачностью 0x29 = 41 из 255 = 16%.
+   В rgba это 0.16. Хвост 0px в конце записи означает «без spread».
+
+   ЗАМЕНА ФАЙЛА В TILDA:
+     <link rel="stylesheet" href=".../temme-v2.css">
+   ========================================================================== */
+
+
+/* ==========================================================================
+   1. ПЕРЕМЕННЫЕ
+   ==========================================================================
+   Всё оформление крутится здесь. Хотите другой радиус — меняете одну
+   строку, и он применяется к карточкам, плашкам, кнопкам и вкладкам.
+   ========================================================================== */
+:root {
+  /* скругления */
+  --tm-r:        10px;              /* основной радиус: карточки, кнопки, вкладки */
+  --tm-r-lg:     16px;              /* крупные панели */
+  --tm-r-badge:  10px;              /* плашки на фото. В референсе 4px, но у вас 10px */
+  --tm-r-pill:   999px;
+
+  /* тени */
+  --tm-shadow:        0 4px 24px rgba(0, 0, 0, .16);   /* #00000029 */
+  --tm-shadow-hover:  0 8px 32px rgba(0, 0, 0, .20);
+  --tm-shadow-panel:  1px 0 31px rgba(0, 0, 0, .10);    /* #0000001a */
+
+  /* цвета */
+  --tm-page:      #efefef;          /* фон страницы: на нём тень и видна */
+  --tm-card:      #ffffff;
+  --tm-ink:       #111114;
+  --tm-ink-soft:  #6b6b70;
+  --tm-line:      #e3e3e3;
+  --tm-red:       #ff1b1f;
+  --tm-lime:      #8eff47;
+
+  /* прочее */
+  --tm-ease:      cubic-bezier(.25, .46, .45, .94);
+  --tm-pad:       14px;             /* внутренние отступы карточки */
+}
+
+
+/* ==========================================================================
+   2. ФОН СТРАНИЦЫ
+   ==========================================================================
+   Светло-серый, как на референсе. На чисто белом тень с прозрачностью 16%
+   почти не читается — карточка сливается с фоном. Если нужен белый фон,
+   подставьте #ffffff в --tm-page и поднимите прозрачность тени до .22.
+   ========================================================================== */
+html,
+html body,
+html body #allrecords,
+html body .t-body,
+html body .t-records,
+html body .t-rec {
+  background-color: var(--tm-page) !important;
+}
+
+
+/* ==========================================================================
+   3. СЕТКА
+   ==========================================================================
+   Зазор между карточками. Тень с размытием 24px требует воздуха: при
+   зазоре меньше 16px тени соседних карточек сливаются в грязное пятно.
+   ========================================================================== */
+html body .t-store__grid-cont,
+html body .js-store-grid-cont {
+  background-color: transparent !important;
+}
+
+html body .t-store__grid-cont > .t-col {
+  padding-left: 10px !important;
+  padding-right: 10px !important;
+  padding-bottom: 20px !important;
+  box-sizing: border-box !important;
+}
+
+
+/* ==========================================================================
+   4. КАРТОЧКА
+   ==========================================================================
+   Белый прямоугольник, радиус 10px, тень со всех сторон.
+   overflow: hidden нужен, чтобы фото обрезалось по дуге радиуса и не
+   вылезало за белый прямоугольник в углах.
+   ========================================================================== */
+html body .t-store__card {
+  display: flex !important;
+  flex-direction: column !important;
+
+  position: relative !important;
+  box-sizing: border-box !important;
+
+  height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+
+  background-color: var(--tm-card) !important;
+  background-image: none !important;
+
+  border: 0 !important;
+  border-radius: var(--tm-r) !important;
+  box-shadow: var(--tm-shadow) !important;
+  overflow: hidden !important;
+
+  transition: box-shadow .25s var(--tm-ease), transform .25s var(--tm-ease) !important;
+}
+
+html body .t-store__card:hover {
+  box-shadow: var(--tm-shadow-hover) !important;
+  transform: translateY(-2px) !important;
+}
+
+
+/* ==========================================================================
+   5. ФОТО
+   ==========================================================================
+   Радиус сверху задаётся самой карточкой через overflow: hidden, поэтому
+   внутри фото ничего скруглять не нужно — иначе на стыке появится щель.
+   ========================================================================== */
+/* ВАЖНО: у Tilda картинка лежит в background-image обёртки
+   .t-store__card__imgwrapper, а пропорции — в её padding-bottom.
+   Поэтому высоту, отступы и background-image здесь НЕ ТРОГАЕМ:
+   любое background-image: none стирает фото, а padding: 0 убирает
+   высоту и карточка схлопывается. Правило ниже только страхует
+   заполнение и обрезку. */
+
+html body .t-store__card__imgwrapper,
+html body .t-store__card__bgimg {
+  background-size: cover !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+}
+
+/* если фото выводится тегом img, а не фоном */
+html body .t-store__card__imgwrapper img {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  object-fit: cover !important;
+}
+
+
+/* ==========================================================================
+   6. ТЕКСТОВАЯ ЧАСТЬ
+   ========================================================================== */
+html body .t-store__card__textwrapper,
+html body .t-store__card__contentwrapper,
+html body .t-store__text-container {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+
+  padding: var(--tm-pad) var(--tm-pad) calc(var(--tm-pad) + 2px) !important;
+  background-color: var(--tm-card) !important;
+  border: 0 !important;
+}
+
+/* название */
+html body .t-store__card__title,
+html body .t-store__card .t-typography__title {
+  margin: 0 0 10px !important;
+  padding: 0 !important;
+
+  color: var(--tm-ink) !important;
+  -webkit-text-fill-color: var(--tm-ink) !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  letter-spacing: .01em !important;
+  text-align: left !important;
+}
+
+
+/* ==========================================================================
+   7. ЦЕНА
+   ==========================================================================
+   Текущая — жирная и тёмная, старая — серым и зачёркнутая, как на референсе.
+   ========================================================================== */
+html body .t-store__card__price {
+  display: flex !important;
+  align-items: baseline !important;
+  gap: 8px !important;
+
+  margin: 0 0 12px !important;
+  padding: 0 !important;
+
+  color: var(--tm-ink) !important;
+  -webkit-text-fill-color: var(--tm-ink) !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  text-align: left !important;
+}
+
+/* если скидочная цена выводится отдельным классом — красим в красный */
+html body .t-store__card__price_sale,
+html body .t-store__card__price.t-store__card__price_sale {
+  color: var(--tm-red) !important;
+  -webkit-text-fill-color: var(--tm-red) !important;
+}
+
+html body .t-store__card__price_old {
+  color: var(--tm-ink-soft) !important;
+  -webkit-text-fill-color: var(--tm-ink-soft) !important;
+  font-size: 12.5px !important;
+  font-weight: 400 !important;
+  text-decoration: line-through !important;
+  text-decoration-thickness: 1px !important;
+}
+
+
+/* ==========================================================================
+   8. ПЛАШКИ НА ФОТО
+   ==========================================================================
+   Это «ПРЕДЗАКАЗ», «СО СКЛАДА OZON», «BLACK FRIDAY» и подобное — то, что
+   Tilda берёт из поля mark. Чёрный прямоугольник, радиус 10px, белый текст.
+
+   max-content — принципиально: ширина считается по тексту, а не по родителю.
+   Иначе плашка уже текста, и слово обрезается краем карточки.
+   ========================================================================== */
+html body .t-store__card__mark,
+html body .t-store__card .t-store__card__mark,
+html body .t-store__card [class*="card__mark"]:not([class*="mark-text"]) {
+  position: absolute !important;
+  top: 10px !important;
+  left: 10px !important;
+  right: auto !important;
+  bottom: auto !important;
+  z-index: 5 !important;
+
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+
+  width: max-content !important;
+  max-width: calc(100% - 20px) !important;
+  height: auto !important;
+  min-height: 22px !important;
+
+  margin: 0 !important;
+  padding: 0 10px !important;
+
+  background-color: var(--tm-ink) !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: var(--tm-r-badge) !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  letter-spacing: .04em !important;
+  line-height: 1 !important;
+  text-transform: uppercase !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+}
+
+/* текст внутри плашки — без своей подложки и отступов */
+html body .t-store__card__mark-text,
+html body .t-store__card .t-store__card__mark-text {
+  position: static !important;
+  display: inline-block !important;
+
+  margin: 0 !important;
+  padding: 0 !important;
+
+  background: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+
+  color: inherit !important;
+  -webkit-text-fill-color: inherit !important;
+  font-size: inherit !important;
+  font-weight: inherit !important;
+  letter-spacing: inherit !important;
+  line-height: 1 !important;
+  text-transform: inherit !important;
+  white-space: nowrap !important;
+}
+
+/* плашка скидки — салатовая, как «-60%» на референсе.
+   Повесьте на метку класс stilfy-discount или используйте mark «-60%». */
+html body .t-store__card__mark.tm-discount,
+html body .t-store__card__mark-text.tm-discount {
+  background-color: var(--tm-lime) !important;
+  color: var(--tm-ink) !important;
+  -webkit-text-fill-color: var(--tm-ink) !important;
+}
+
+
+/* ==========================================================================
+   9. КНОПКА В КАРТОЧКЕ
+   ==========================================================================
+   Чёрная плашка на всю ширину, радиус 10px. Прижата к низу карточки,
+   чтобы кнопки в соседних карточках стояли на одной линии при разной
+   длине названия.
+   ========================================================================== */
+html body .t-store__card__btn,
+html body .t-store__card .t-store__card__btn {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+
+  width: 100% !important;
+  margin: auto 0 0 !important;      /* auto прижимает к низу */
+  padding: 11px 16px !important;
+
+  background-color: var(--tm-ink) !important;
+  background-image: none !important;
+  border: 1px solid var(--tm-ink) !important;
+  border-radius: var(--tm-r) !important;
+  box-shadow: none !important;
+
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: .06em !important;
+  line-height: 1 !important;
+  text-transform: uppercase !important;
+  text-decoration: none !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+
+  transition: background-color .18s var(--tm-ease), border-color .18s var(--tm-ease) !important;
+}
+
+html body .t-store__card__btn:hover {
+  background-color: #2a2a2e !important;
+  border-color: #2a2a2e !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+
+/* кнопка «нет в наличии» — светлая с обводкой */
+html body .t-store__card__btn.t-store__card__btn_disabled,
+html body .t-store__card__btn[disabled] {
+  background-color: #f2f2f2 !important;
+  border-color: var(--tm-line) !important;
+  color: var(--tm-ink-soft) !important;
+  -webkit-text-fill-color: var(--tm-ink-soft) !important;
+}
+
+
+/* ==========================================================================
+   10. РАЗМЕРЫ И ЦВЕТА В КАРТОЧКЕ
+   ==========================================================================
+   Квадратные пилюли с радиусом 10px. Активная — залита чёрным.
+   ========================================================================== */
+html body .stilfy-size-btn,
+html body .stilfy-color-btn,
+html body .t-store__card .stilfy-size-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+
+  min-width: 38px !important;
+  height: 32px !important;
+  margin: 0 4px 4px 0 !important;
+  padding: 0 10px !important;
+
+  background-color: var(--tm-card) !important;
+  border: 1px solid var(--tm-line) !important;
+  border-radius: var(--tm-r) !important;
+  box-shadow: none !important;
+
+  color: var(--tm-ink) !important;
+  -webkit-text-fill-color: var(--tm-ink) !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  text-transform: uppercase !important;
+  box-sizing: border-box !important;
+  cursor: pointer !important;
+  transition: background-color .16s var(--tm-ease), border-color .16s var(--tm-ease) !important;
+}
+
+html body .stilfy-size-btn:hover,
+html body .stilfy-color-btn:hover {
+  border-color: var(--tm-ink) !important;
+}
+
+html body .stilfy-size-btn.stilfy-size-btn_active,
+html body .stilfy-size-btn[aria-pressed="true"],
+html body .stilfy-color-btn.stilfy-color-btn_active {
+  background-color: var(--tm-ink) !important;
+  border-color: var(--tm-ink) !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+
+/* ряды пилюль */
+html body .stilfy-sizes-wrap,
+html body .stilfy-colors-wrap {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 0 !important;
+  margin: 0 0 12px !important;
+}
+
+
+/* ==========================================================================
+   11. ВКЛАДКИ КАТЕГОРИЙ
+   ==========================================================================
+   Прямоугольники с радиусом 10px. Неактивная — белая с обводкой,
+   активная — залита чёрным. В строку, без переносов.
+   ========================================================================== */
+html body .t-store__parts-switch-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+
+  flex: 0 0 auto !important;
+  width: auto !important;
+  margin: 0 6px 0 0 !important;
+  padding: 9px 16px !important;
+
+  background-color: var(--tm-card) !important;
+  background-image: none !important;
+  border: 1px solid var(--tm-line) !important;
+  border-radius: var(--tm-r) !important;
+  box-shadow: none !important;
+
+  color: var(--tm-ink) !important;
+  -webkit-text-fill-color: var(--tm-ink) !important;
+  font-size: 10.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: .08em !important;
+  line-height: 1 !important;
+  text-transform: uppercase !important;
+  text-decoration: none !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+  opacity: 1 !important;
+
+  transition: background-color .16s var(--tm-ease), border-color .16s var(--tm-ease) !important;
+}
+
+html body .t-store__parts-switch-btn:hover {
+  border-color: var(--tm-ink) !important;
+}
+
+html body .t-store__parts-switch-btn_active {
+  background-color: var(--tm-ink) !important;
+  border-color: var(--tm-ink) !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  text-decoration: none !important;
+}
+
+/* подложки внутри кнопки не перебивают заливку */
+html body .t-store__parts-switch-btn * {
+  background: none !important;
+  border: 0 !important;
+  color: inherit !important;
+  -webkit-text-fill-color: inherit !important;
+}
+
+/* контейнер ряда: одна строка, по левому краю */
+html body .t-store__parts-switch-wrapper,
+html body .t-store__parts-sublist,
+html body .js-store-parts-switch {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 0 !important;
+
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 0 18px !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+
+  list-style: none !important;
+  text-align: left !important;
+  white-space: nowrap !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+}
+
+/* обёртки отдельных кнопок — в строку, без своих размеров */
+html body .t-store__parts-sublist > li,
+html body .t-store__parts-sublist > div {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  list-style: none !important;
+}
+
+
+/* ==========================================================================
+   12. МОБИЛЬНЫЕ
+   ========================================================================== */
+@media (max-width: 899px) {
+  :root {
+    --tm-pad: 12px;
+    --tm-shadow:       0 3px 16px rgba(0, 0, 0, .15);
+    --tm-shadow-hover: 0 3px 16px rgba(0, 0, 0, .15);
+  }
+
+  html body .t-store__grid-cont > .t-col {
+    padding-left: 6px !important;
+    padding-right: 6px !important;
+    padding-bottom: 14px !important;
+  }
+
+  /* на тач-экране подъём при наведении не нужен */
+  html body .t-store__card:hover {
+    transform: none !important;
+  }
+
+  html body .t-store__card__mark,
+  html body .t-store__card [class*="card__mark"]:not([class*="mark-text"]) {
+    top: 8px !important;
+    left: 8px !important;
+    min-height: 20px !important;
+    padding: 0 8px !important;
+    font-size: 9px !important;
+  }
+
+  html body .t-store__card__title,
+  html body .t-store__card .t-typography__title {
+    font-size: 12.5px !important;
+    margin-bottom: 8px !important;
+  }
+
+  html body .t-store__card__price {
+    font-size: 14px !important;
+    margin-bottom: 10px !important;
+  }
+
+  html body .t-store__card__btn {
+    padding: 10px 12px !important;
+    font-size: 10px !important;
+  }
+
+  html body .t-store__parts-switch-btn {
+    padding: 8px 12px !important;
+    font-size: 9.5px !important;
+    margin-right: 5px !important;
+  }
+
+  html body .stilfy-size-btn {
+    min-width: 34px !important;
+    height: 30px !important;
+  }
+}
