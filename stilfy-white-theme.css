@@ -1,0 +1,317 @@
+/* ============================================================
+   STILFY — БЕЛАЯ ТЕМА (референс: композиция и приёмы kultcommunity.ru,
+   но своя палитра, свои токены, свои классы)
+   Версия: wt-2026-12-15a
+
+   Куда вставлять: Настройки сайта → Ещё → HTML-код для вставки внутрь HEAD
+   (после этого файла ничего не нужно, кроме вашего stilfy.js)
+
+   Порядок подключения:
+     1) stilfy-white-theme.css   — оформление
+     2) stilfy.js (v47+)         — логика размеров/остатков/групп
+   ============================================================ */
+
+/* ---- 1. Шрифт. Geist — свободный (OFL), есть в Google Fonts ---------- */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&display=swap');
+
+:root {
+  /* палитра: инверсия референса — у них ink на chalk, у нас chalk на ink */
+  --ink:        #0a0a0a;   /* основной текст, кнопки */
+  --ink-soft:   #6b6b68;   /* вторичный текст */
+  --chalk:      #ffffff;   /* фон страницы */
+  --paper:      #f4f3ef;   /* подложки, поля ввода */
+  --line:       #e3e1da;   /* границы */
+  --line-soft:  #efeeea;
+  --danger:     #b3261e;
+
+  --font: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --r-sm: 4px;
+  --r-md: 10px;
+  --r-lg: 16px;
+  --pad: clamp(16px, 4vw, 40px);
+  --ease: cubic-bezier(.22, 1, .36, 1);
+}
+
+/* ---- 2. База --------------------------------------------------------- */
+html { -webkit-tap-highlight-color: transparent; }
+
+body,
+.t-body,
+.r {
+  background-color: var(--chalk) !important;
+  color: var(--ink) !important;
+  font-family: var(--font) !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--ink); }
+::selection { background: var(--ink); color: var(--chalk); }
+
+/* Заголовки: плотный трекинг, как у референса */
+.t-title, .t-name, .t-uptitle, h1, h2, h3 {
+  font-family: var(--font) !important;
+  color: var(--ink) !important;
+  letter-spacing: -0.02em !important;
+  font-weight: 500 !important;
+}
+.t-descr, .t-text, p, li, span {
+  font-family: var(--font) !important;
+  color: var(--ink) !important;
+}
+.t-descr_xxs, .t-text_xs { color: var(--ink-soft) !important; }
+
+/* ---- 3. Кнопки ------------------------------------------------------- */
+.t-btn, .t-submit, .t-btnflex {
+  font-family: var(--font) !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  letter-spacing: .1em !important;
+  text-transform: uppercase !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--ink) !important;
+  background: var(--ink) !important;
+  color: var(--chalk) !important;
+  padding: 14px 26px !important;
+  transition: background .2s var(--ease), color .2s var(--ease) !important;
+}
+.t-btn:hover, .t-submit:hover, .t-btnflex:hover {
+  background: transparent !important;
+  color: var(--ink) !important;
+}
+/* вторичная — контурная */
+.stilfy-btn-ghost {
+  background: transparent !important;
+  color: var(--ink) !important;
+}
+.stilfy-btn-ghost:hover { background: var(--ink) !important; color: var(--chalk) !important; }
+
+/* ---- 4. Шапка: T1272 (меню) + T981 (полоса с логотипом) -------------- */
+.t1272,
+.t981,
+.tmenu-mobile,
+.t-menuburger {
+  background-color: var(--chalk) !important;
+  color: var(--ink) !important;
+}
+
+.t981 { border-bottom: 1px solid var(--line) !important; }
+
+.t1272 .t-menu__link-item,
+.t1272 .t-name,
+.tmenu-mobile .t-menu__link-item {
+  font-family: var(--font) !important;
+  font-size: 11px !important;
+  letter-spacing: .1em !important;
+  text-transform: uppercase !important;
+  color: var(--ink) !important;
+  opacity: .72;
+  transition: opacity .18s var(--ease);
+}
+.t1272 .t-menu__link-item:hover { opacity: 1; }
+
+/* липкая шапка с размытием */
+.t1272.t1272_sticky,
+.t1272[class*="sticky"] {
+  backdrop-filter: saturate(180%) blur(12px);
+  -webkit-backdrop-filter: saturate(180%) blur(12px);
+  background-color: rgba(255, 255, 255, .82) !important;
+  border-bottom: 1px solid var(--line-soft) !important;
+}
+
+/* иконки корзины/аккаунта */
+.t706__carticon-counter,
+.t-menuwidgeticons__link_cart .t706__carticon-counter {
+  background: var(--ink) !important;
+  color: var(--chalk) !important;
+  font-family: var(--font) !important;
+  font-size: 9px !important;
+  font-weight: 600 !important;
+}
+
+/* ---- 5. Каталог: карточки -------------------------------------------- */
+.t-store__card,
+.t-catalog__card {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+}
+
+/* фото 3:4, без рамок, лёгкий подъём при наведении */
+.t-store__card .t-store__card__bgimg,
+.t-store__card__imgwrapper,
+.t-catalog__card__imgwrapper {
+  background-color: var(--paper) !important;
+  border-radius: var(--r-md) !important;
+  overflow: hidden !important;
+}
+.t-store__card__bgimg,
+.t-store__card__img {
+  transition: transform .6s var(--ease);
+}
+@media (hover: hover) {
+  .t-store__card:hover .t-store__card__bgimg,
+  .t-store__card:hover .t-store__card__img { transform: scale(1.035); }
+}
+
+/* название и цена карточки */
+.t-store__card__title,
+.t-store__card__price,
+.t-catalog__card__title,
+.t-catalog__card__price {
+  font-family: var(--font) !important;
+  color: var(--ink) !important;
+  letter-spacing: -0.01em !important;
+}
+.t-store__card__title { font-size: 12px !important; font-weight: 500 !important; }
+.t-store__card__price { font-size: 12px !important; opacity: .66; }
+
+/* ---- 6. Плашки групп на карточке (наши OZON / STILFY / ПРЕДЗАКАЗ) ---- */
+.stilfy-card-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--chalk);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.stilfy-card-badge[data-group="ozon"]   { border-color: var(--ink); }
+.stilfy-card-badge[data-group="stilfy"] { border-color: var(--ink); }
+.stilfy-card-badge[data-group="pre"]    { background: var(--ink); color: var(--chalk); border-color: var(--ink); }
+
+/* ---- 7. Корзина T706 — белая ----------------------------------------- */
+.t706 .t706__cartwin,
+.t706 .t706__cartpage,
+.t706 .t706__sidebar-content {
+  background: var(--chalk) !important;
+  color: var(--ink) !important;
+  border-radius: 0 !important;
+}
+.t706 .t706__sidebar { background: rgba(10, 10, 10, .38) !important; }
+.t706 .t706__cartwin-heading,
+.t706 .t706__cartwin-top,
+.t706 .t706__sidebar-header {
+  border-bottom: 1px solid var(--line) !important;
+}
+.t706 .t706__product,
+.t706 .t706__cartwin-products { border-color: var(--line) !important; }
+.t706 .t706__product-title,
+.t706 .t706__product-quantity,
+.t706 .t706__product-price,
+.t706 .t706__cartwin-sum,
+.t706 .t706__sidebar-totalamount {
+  font-family: var(--font) !important;
+  color: var(--ink) !important;
+}
+.t706 .t706__product-title { font-size: 13px !important; font-weight: 500 !important; }
+.t706 .t706__product-quantity,
+.t706 .t706__product-price { font-size: 12px !important; opacity: .68; }
+.t706 .t706__product-del svg path { fill: var(--ink-soft) !important; }
+.t706 .t706__cartwin-close,
+.t706 .t706__sidebar-close { color: var(--ink) !important; }
+.t706 input,
+.t706 textarea,
+.t706 select {
+  font-family: var(--font) !important;
+  background: var(--paper) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--r-sm) !important;
+  color: var(--ink) !important;
+}
+.t706 .t706__cartwin-bottom .t-submit,
+.t706 .t706__sidebar-bottom .t-submit {
+  width: 100% !important;
+}
+
+/* плашка «нельзя смешивать группы» — под белый стиль */
+.stilfy-cart-group-notice {
+  background: var(--ink) !important;
+  color: var(--chalk) !important;
+  border-radius: var(--r-md) !important;
+}
+.stilfy-cart-group-notice__text { color: var(--chalk) !important; font-weight: 500 !important; }
+.stilfy-cart-group-notice__hint { color: rgba(255, 255, 255, .66) !important; }
+.stilfy-cart-group-notice__btn {
+  border-color: rgba(255, 255, 255, .36) !important;
+  color: var(--chalk) !important;
+  border-radius: 999px !important;
+}
+.stilfy-cart-group-notice__btn:hover { background: var(--chalk) !important; color: var(--ink) !important; }
+
+/* ---- 8. Бегущая строка (как «бесплатная доставка» у референса) ------- */
+.stilfy-ticker {
+  overflow: hidden;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--chalk);
+  padding: 10px 0;
+}
+.stilfy-ticker__track {
+  display: flex;
+  width: max-content;
+  animation: stilfy-marquee 38s linear infinite;
+}
+.stilfy-ticker__item {
+  padding: 0 26px;
+  font-family: var(--font);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--ink);
+  white-space: nowrap;
+  opacity: .72;
+}
+@keyframes stilfy-marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stilfy-ticker__track { animation: none; }
+}
+
+/* ---- 9. Овальные подписи «ЦВЕТ» / «РАЗМЕР» под белый стиль ----------- */
+.stilfy-group-label {
+  background-color: var(--paper) !important;
+  color: var(--ink) !important;
+  border-radius: 999px !important;
+}
+.stilfy-size-btn,
+.stilfy-color-btn {
+  background: var(--chalk) !important;
+  border: 1px solid var(--line) !important;
+  color: var(--ink) !important;
+  border-radius: var(--r-sm) !important;
+  font-family: var(--font) !important;
+}
+.stilfy-size-btn.active,
+.stilfy-color-btn.active {
+  background: var(--ink) !important;
+  border-color: var(--ink) !important;
+  color: var(--chalk) !important;
+}
+.stilfy-size-btn.out-of-stock,
+.stilfy-color-btn.out-of-stock {
+  background: var(--paper) !important;
+  border-color: var(--line) !important;
+  color: #b9b7b0 !important;
+}
+
+/* ---- 10. Мобильные правки -------------------------------------------- */
+@media (max-width: 640px) {
+  :root { --pad: 14px; }
+  .t-store__card__title { font-size: 11.5px !important; }
+  .stilfy-card-badge { top: 8px; left: 8px; height: 18px; font-size: 8px; }
+}
